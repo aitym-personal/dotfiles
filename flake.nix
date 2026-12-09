@@ -34,6 +34,8 @@
       nixpkgs.hostPlatform = "aarch64-darwin";
 
       security.pam.services.sudo_local.touchIdAuth = true;
+
+      nix.linux-builder.enable = true;
     };
   in
   {
