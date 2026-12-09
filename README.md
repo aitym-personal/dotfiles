@@ -7,11 +7,18 @@ Declarative macOS configuration for my MacBook, built with
 
 - Nix flakes enabled system-wide
 - System packages: `vim`
+- Building and running Intel (`x86_64-darwin`) binaries via Rosetta 2
 - Target: Apple Silicon (`aarch64-darwin`), configuration name `macbook`
 
 ## Requirements
 
 - macOS on Apple Silicon
+- [Rosetta 2](https://support.apple.com/en-us/102527) (needed to run Intel binaries):
+
+  ```sh
+  softwareupdate --install-rosetta --agree-to-license
+  ```
+
 - [Nix](https://nixos.org/download/) with flakes:
 
   ```sh
@@ -46,6 +53,17 @@ sudo darwin-rebuild --rollback
 ```
 
 New files must be tracked by git (`git add`), otherwise the flake does not see them.
+
+### Intel binaries
+
+Nix can build and run packages for both architectures:
+
+```sh
+nix run "nixpkgs#legacyPackages.aarch64-darwin.hello"   # native
+nix run "nixpkgs#legacyPackages.x86_64-darwin.hello"    # Intel, via Rosetta
+```
+
+Both should print `Hello, world!`.
 
 ## License
 
