@@ -27,17 +27,17 @@ Every commit message is a **single line** in this format:
 
 Allowed types:
 
-| Type | Use for |
-|---|---|
-| `feat` | a new feature |
-| `fix` | a bug fix |
-| `docs` | documentation only |
+| Type       | Use for                                                 |
+|------------|---------------------------------------------------------|
+| `feat`     | a new feature                                           |
+| `fix`      | a bug fix                                               |
+| `docs`     | documentation only                                      |
 | `refactor` | code change that neither fixes a bug nor adds a feature |
-| `test` | adding or fixing tests |
-| `build` | build system or dependencies |
-| `ci` | CI configuration |
-| `chore` | maintenance, tooling, repository files |
-| `perf` | performance improvement |
+| `test`     | adding or fixing tests                                  |
+| `build`    | build system or dependencies                            |
+| `ci`       | CI configuration                                        |
+| `chore`    | maintenance, tooling, repository files                  |
+| `perf`     | performance improvement                                 |
 
 Subject rules:
 
