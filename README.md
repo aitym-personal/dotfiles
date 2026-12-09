@@ -55,7 +55,7 @@ sudo nix run nix-darwin/master#darwin-rebuild -- switch \
 
 ## Make changes
 
-Clone the repository once:
+Get a local copy:
 
 ```sh
 git clone https://github.com/aitym-personal/dotfiles.git ~/Projects/github.com/aitym-personal/dotfiles
@@ -68,19 +68,14 @@ Edit `flake.nix`, then apply:
 sudo darwin-rebuild switch --flake .#macbook
 ```
 
-New files must be added to git (`git add`), otherwise Nix does not see them.
-
 ## Update
+
+Get the latest versions of all dependencies and apply them:
 
 ```sh
 nix flake update
 sudo darwin-rebuild switch --flake .#macbook
-git add flake.lock
-git commit -m "chore: update flake inputs"
 ```
-
-`nix flake update --commit-lock-file` is not used: it creates a multi-line
-commit message, which the repository's commit rules do not allow.
 
 ## Undo and clean up
 
