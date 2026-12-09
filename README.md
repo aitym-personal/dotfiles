@@ -41,18 +41,6 @@ Only needed to run apps built for Intel Macs:
 softwareupdate --install-rosetta --agree-to-license
 ```
 
-### If the repository is private
-
-Nix needs a GitHub token to download a private repository.
-Log in with the GitHub CLI (it opens the browser) and pass the token to step 2:
-
-```sh
-nix run nixpkgs#gh -- auth login
-sudo nix run nix-darwin/master#darwin-rebuild -- switch \
-  --flake github:aitym-personal/dotfiles#macbook \
-  --option access-tokens "github.com=$(nix run nixpkgs#gh -- auth token)"
-```
-
 ## Make changes
 
 Get a local copy:
@@ -86,6 +74,13 @@ sudo darwin-rebuild --rollback
 # Delete old configurations and free disk space
 sudo nix-collect-garbage -d
 ```
+
+## Use it for your own Mac
+
+Feel free to fork this repository and use it as a starting point.
+Replace `aitym-personal/dotfiles` with your repository and `macbook`
+with your configuration name in the commands above, and review `flake.nix`:
+it contains settings that are specific to me, such as the user name.
 
 ## Troubleshooting
 
