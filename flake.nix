@@ -18,6 +18,7 @@
         [
           pkgs.neovim
           pkgs.google-chrome
+          pkgs.zed-editor
         ];
 
       environment.variables = {
