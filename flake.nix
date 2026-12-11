@@ -37,6 +37,15 @@
         EnableStandardClickToShowDesktop = false;
       };
 
+      system.defaults.dock = {
+        persistent-apps = [
+          "/System/Applications/Apps.app"
+          "/System/Applications/App Store.app"
+          "/System/Applications/System Settings.app"
+        ];
+        show-recents = false;
+      };
+
       system.defaults.controlcenter.BatteryShowPercentage = true;
 
       nix.settings.experimental-features = "nix-command flakes";
