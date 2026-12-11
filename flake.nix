@@ -52,6 +52,8 @@
 
       system.defaults.controlcenter.BatteryShowPercentage = true;
 
+      system.defaults.NSGlobalDomain."com.apple.swipescrolldirection" = false;
+
       nix.settings.experimental-features = "nix-command flakes";
 
       system.configurationRevision = self.rev or self.dirtyRev or null;
