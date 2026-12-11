@@ -52,6 +52,10 @@ xcode-select --install
 
 Check: `xcode-select -p` prints `/Library/Developer/CommandLineTools`.
 
+Updates come through *System Settings → General → Software Update*,
+like macOS updates. Check for them after every macOS upgrade.
+`xcode-select --install` does not update tools that are already installed.
+
 ## Make changes
 
 Get a local copy:
