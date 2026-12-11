@@ -47,7 +47,7 @@ Needed for Apple's `git` (used in "Make changes" below), Homebrew
 and builds outside Nix:
 
 ```sh
-sh +xcode-select --install +
+xcode-select --install
 ```
 
 Check: `xcode-select -p` prints `/Library/Developer/CommandLineTools`.
