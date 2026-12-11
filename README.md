@@ -137,6 +137,5 @@ then restart the terminal.
 
 ## License
 
-[MIT](LICENSE) © 2026 Aitym Ramazanov. Contributions are welcome under the same
-license, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
+This project is licensed under the [MIT License](LICENSE).
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
