@@ -71,6 +71,9 @@ Edit `flake.nix`, then apply:
 sudo darwin-rebuild switch --flake .#macbook
 ```
 
+Most changes apply right away. Some macOS settings, such as the scroll
+direction, take effect only after you log out and back in.
+
 ## Update
 
 Get the latest versions of all dependencies and apply them:
