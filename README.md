@@ -138,4 +138,5 @@ then restart the terminal.
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
