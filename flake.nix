@@ -29,6 +29,14 @@
         vim = "nvim";
       };
 
+      system.primaryUser = "aitym";
+
+      system.defaults.WindowManager = {
+        StandardHideWidgets = true;
+        StageManagerHideWidgets = true;
+        EnableStandardClickToShowDesktop = false;
+      };
+
       nix.settings.experimental-features = "nix-command flakes";
 
       system.configurationRevision = self.rev or self.dirtyRev or null;
