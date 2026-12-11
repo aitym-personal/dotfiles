@@ -5,9 +5,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
+    home-manager.url = "github:nix-community/home-manager";
+    home-manager.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs }:
+  outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager }:
   let
     configuration = { pkgs, ... }: {
       nixpkgs.config.allowUnfree = true;
@@ -65,11 +67,45 @@
       security.pam.services.sudo_local.touchIdAuth = true;
 
       nix.linux-builder.enable = true;
+
+      users.users.aitym.home = "/Users/aitym";
+
+      home-manager.useGlobalPkgs = true;
+      home-manager.useUserPackages = true;
+    };
+
+    homeConfiguration = { pkgs, ... }: {
+      home.stateVersion = "26.11";
+
+      programs.zed-editor = {
+        enable = true;
+        package = null;
+        userSettings = {
+          theme = {
+            mode = "system";
+            light = "One Light";
+            dark = "One Dark";
+          };
+          base_keymap = "Zed";
+          vim_mode = false;
+          session.trust_all_worktrees = true;
+          telemetry = {
+            diagnostics = false;
+            metrics = false;
+          };
+          on_new_window = "empty_tab";
+          title_bar.show_onboarding_banner = false;
+        };
+      };
     };
   in
   {
     darwinConfigurations."macbook" = nix-darwin.lib.darwinSystem {
-      modules = [ configuration ];
+      modules = [
+        configuration
+	home-manager.darwinModules.home-manager
+	{ home-manager.users.aitym = homeConfiguration; }
+      ];
     };
   };
 }
