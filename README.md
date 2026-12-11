@@ -41,6 +41,17 @@ Only needed to run apps built for Intel Macs:
 softwareupdate --install-rosetta --agree-to-license
 ```
 
+### Optional: Command Line Tools
+
+Needed for Apple's `git` (used in "Make changes" below), Homebrew
+and builds outside Nix:
+
+```sh
+sh +xcode-select --install +
+```
+
+Check: `xcode-select -p` prints `/Library/Developer/CommandLineTools`.
+
 ## Make changes
 
 Get a local copy:
