@@ -16,9 +16,19 @@
       # $ nix-env -qaP | grep wget
       environment.systemPackages =
         [
-          pkgs.vim
+          pkgs.neovim
           pkgs.google-chrome
         ];
+
+      environment.variables = {
+        EDITOR = "nvim";
+        VISUAL = "nvim";
+      };
+
+      environment.shellAliases = {
+        vi = "nvim";
+        vim = "nvim";
+      };
 
       # Necessary for using flakes on this system.
       nix.settings.experimental-features = "nix-command flakes";
