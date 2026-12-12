@@ -106,8 +106,8 @@ settings are in `programs.git` in `flake.nix`. The key itself is never
 committed and never copied to the Nix store. It lives in
 `~/.config/dotfiles/`:
 
-| File                                        | What it is   |
-|---------------------------------------------|--------------|
+| File                             | What it is   |
+|----------------------------------|--------------|
 | `~/.config/dotfiles/ssh_key`     | private key  |
 | `~/.config/dotfiles/ssh_key.pub` | public key   |
 
