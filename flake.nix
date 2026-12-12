@@ -173,16 +173,27 @@
           '';
         });
         enableMcpIntegration = true;
+        mutableSettings = true;
+        settings.permissions = {
+          defaultMode = "default";
+          deny = map (cmd: "Bash(${cmd}:*)") [
+            "git commit"
+            "git push"
+            "git tag"
+            "git merge"
+            "git rebase"
+            "git reset"
+            "git revert"
+            "git cherry-pick"
+            "git am"
+            "gh"
+          ];
+        };
       };
 
       programs.mcp = {
         enable = true;
         servers = {
-          github = {
-            command = lib.getExe pkgs.github-mcp-server;
-            args = [ "stdio" ];
-            env.GITHUB_PERSONAL_ACCESS_TOKEN.file = "${config.home.homeDirectory}/.config/dotfiles/github_token";
-          };
           context7.command = lib.getExe pkgs.context7-mcp;
           nixos.command = lib.getExe pkgs.mcp-nixos;
         };

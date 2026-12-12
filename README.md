@@ -178,25 +178,17 @@ Claude Code reads this file on every start, in Zed and in the terminal.
 Without the file, run `/login` in a Claude Code thread or `claude` in the
 terminal and sign in with your Claude account.
 
-Zed and Claude Code get the same MCP servers:
+Claude only suggests changes: every file edit and command needs your
+approval, and commands that change Git history (`git commit`, `git push`,
+`git reset` and similar) or use `gh` are blocked. Review the changes and
+commit them yourself. The rules are in `programs.claude-code.settings`.
+
+Zed and Claude Code get the same MCP servers. They need no keys:
 
 | Server     | What it does                               |
 |------------|--------------------------------------------|
-| `github`   | issues, pull requests and code on GitHub   |
 | `context7` | up-to-date documentation for libraries     |
 | `nixos`    | NixOS, Home Manager and nix-darwin options |
-
-The `github` server needs a token. Create a
-[fine-grained token](https://github.com/settings/personal-access-tokens/new)
-and save it in a file that is never committed:
-
-```sh
-mkdir -p ~/.config/dotfiles
-pbpaste > ~/.config/dotfiles/github_token
-chmod 600 ~/.config/dotfiles/github_token
-```
-
-The server reads it on every start, so no rebuild is needed.
 
 ## Update
 
@@ -290,8 +282,7 @@ token from `claude setup-token`. The token is valid for one year; create
 a new one when it expires.
 
 **An MCP server shows an error in Zed**
-Open the log with *zed: open log*. For `github`, check that
-`~/.config/dotfiles/github_token` exists and the token is not expired.
+Open the log with *zed: open log*.
 
 **Homebrew cannot replace an app (if Homebrew is enabled)**
 Allow your terminal in *System Settings → Privacy & Security → App Management*,
