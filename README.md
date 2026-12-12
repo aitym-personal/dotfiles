@@ -190,6 +190,14 @@ Zed and Claude Code get the same MCP servers. They need no keys:
 | `context7` | up-to-date documentation for libraries     |
 | `nixos`    | NixOS, Home Manager and nix-darwin options |
 
+## Nix in Zed
+
+Zed installs the `nix` extension on its first start. `.nix` files get
+[nixd](https://github.com/nix-community/nixd) for completion and errors,
+and [nixfmt](https://github.com/NixOS/nixfmt) formats them on save. Both
+come from Nix, so nothing else needs to be installed. The settings are in
+`programs.zed-editor` in `flake.nix`.
+
 ## Update
 
 Get the latest versions of all dependencies and apply them:
