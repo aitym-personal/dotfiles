@@ -90,6 +90,19 @@
         run ${pkgs.defaultbrowser}/bin/defaultbrowser chrome
       '';
 
+      home.activation.chromeBookmarksImport = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        src="$HOME/.config/dotfiles/bookmarks.html"
+        dir="$HOME/Library/Application Support/Google/Chrome"
+        if [ -f "$src" ] && [ ! -d "$dir/Default" ]; then
+          verboseEcho "Chrome will import bookmarks from $src on first launch"
+          run mkdir -p "$dir"
+          if [ -z "''${DRY_RUN:-}" ]; then
+            ${pkgs.jq}/bin/jq -n --arg f "$src" '{distribution: {import_bookmarks_from_file: $f}}' \
+              > "$dir/Google Chrome Initial Preferences"
+          fi
+        fi
+      '';
+
       programs.zed-editor = {
         enable = true;
         package = null;
