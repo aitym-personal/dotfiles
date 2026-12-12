@@ -151,23 +151,10 @@
           on_new_window = "empty_tab";
           title_bar.show_onboarding_banner = false;
           autosave.after_delay.milliseconds = 1000;
-          agent = {
-            default_model = {
-              provider = "anthropic";
-              model = "claude-opus-5-5";
-            };
-            commit_message_model = {
-              provider = "anthropic";
-              model = "claude-haiku-5-5";
-            };
-            thread_summary_model = {
-              provider = "anthropic";
-              model = "claude-haiku-5-5";
-            };
-          };
           agent_servers."Claude Code" = {
             type = "custom";
             command = lib.getExe pkgs.claude-agent-acp;
+            env.CLAUDE_CODE_EXECUTABLE = lib.getExe config.programs.claude-code.package;
           };
         };
         enableMcpIntegration = true;
@@ -175,6 +162,16 @@
 
       programs.claude-code = {
         enable = true;
+        package = pkgs.claude-code.overrideAttrs (old: {
+          postInstall = (old.postInstall or "") + ''
+            wrapProgram $out/bin/claude --run ${lib.escapeShellArg ''
+              f="$HOME/.config/dotfiles/claude_oauth_token"
+              if [ -z "''${CLAUDE_CODE_OAUTH_TOKEN:-}" ] && [ -r "$f" ]; then
+                export CLAUDE_CODE_OAUTH_TOKEN="$(cat "$f")"
+              fi
+            ''}
+          '';
+        });
         enableMcpIntegration = true;
       };
 

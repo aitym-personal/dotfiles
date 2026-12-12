@@ -159,18 +159,26 @@ Zed is the main editor. AI settings are in `programs.zed-editor`,
 `programs.claude-code` and `programs.mcp` in `flake.nix`. No API keys or
 tokens are stored in this repository.
 
-There are two ways to work with Claude in the Agent Panel (⌘?):
+Claude works through your Claude subscription (Pro or Max), not through
+API keys. In the Agent Panel (⌘?) choose *+ → Claude Code* once. Zed
+remembers the last agent, so new threads start with Claude Code after that.
+The built-in Zed Agent is not configured. The `claude` command in the
+terminal is the same Claude Code with the same login.
 
-- **Claude Code**, an external agent. It runs the Claude Code installed by
-  Nix and uses your Claude subscription. Start a thread with
-  *+ → Claude Code* and run `/login` once. The `claude` command works in
-  the terminal too and shares the same login.
-- **Zed Agent** with Anthropic models: Claude Opus 5.5 by default, Claude
-  Haiku 5.5 for commit messages and thread titles. It needs an Anthropic
-  API key with credits: open *Agent Settings → Anthropic* and paste the
-  key. Zed keeps it in the macOS Keychain.
+To sign in without a browser on every new Mac, create a long-lived
+subscription token once and save it in a file that is never committed:
 
-Both agents get the same MCP servers:
+```sh
+claude setup-token
+pbpaste > ~/.config/dotfiles/claude_oauth_token   # copy the printed token first
+chmod 600 ~/.config/dotfiles/claude_oauth_token
+```
+
+Claude Code reads this file on every start, in Zed and in the terminal.
+Without the file, run `/login` in a Claude Code thread or `claude` in the
+terminal and sign in with your Claude account.
+
+Zed and Claude Code get the same MCP servers:
 
 | Server     | What it does                               |
 |------------|--------------------------------------------|
@@ -189,9 +197,6 @@ chmod 600 ~/.config/dotfiles/github_token
 ```
 
 The server reads it on every start, so no rebuild is needed.
-
-Zed may change its settings file when you pick another model in the panel.
-The next `darwin-rebuild switch` restores the values from `flake.nix`.
 
 ## Update
 
@@ -278,6 +283,11 @@ move the file away and keep your settings in `flake.nix`:
 ```sh
 mv ~/.gitconfig ~/.gitconfig.before-nix-darwin
 ```
+
+**Claude Code in Zed asks to log in again**
+Check that `~/.config/dotfiles/claude_oauth_token` exists and holds the
+token from `claude setup-token`. The token is valid for one year; create
+a new one when it expires.
 
 **An MCP server shows an error in Zed**
 Open the log with *zed: open log*. For `github`, check that
