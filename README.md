@@ -153,6 +153,46 @@ the author email:
 git rebase --exec 'git commit --amend --no-edit --reset-author -S' origin/main
 ```
 
+## AI in Zed
+
+Zed is the main editor. AI settings are in `programs.zed-editor`,
+`programs.claude-code` and `programs.mcp` in `flake.nix`. No API keys or
+tokens are stored in this repository.
+
+There are two ways to work with Claude in the Agent Panel (⌘?):
+
+- **Claude Code**, an external agent. It runs the Claude Code installed by
+  Nix and uses your Claude subscription. Start a thread with
+  *+ → Claude Code* and run `/login` once. The `claude` command works in
+  the terminal too and shares the same login.
+- **Zed Agent** with Anthropic models: Claude Opus 5.5 by default, Claude
+  Haiku 5.5 for commit messages and thread titles. It needs an Anthropic
+  API key with credits: open *Agent Settings → Anthropic* and paste the
+  key. Zed keeps it in the macOS Keychain.
+
+Both agents get the same MCP servers:
+
+| Server     | What it does                               |
+|------------|--------------------------------------------|
+| `github`   | issues, pull requests and code on GitHub   |
+| `context7` | up-to-date documentation for libraries     |
+| `nixos`    | NixOS, Home Manager and nix-darwin options |
+
+The `github` server needs a token. Create a
+[fine-grained token](https://github.com/settings/personal-access-tokens/new)
+and save it in a file that is never committed:
+
+```sh
+mkdir -p ~/.config/dotfiles
+pbpaste > ~/.config/dotfiles/github_token
+chmod 600 ~/.config/dotfiles/github_token
+```
+
+The server reads it on every start, so no rebuild is needed.
+
+Zed may change its settings file when you pick another model in the panel.
+The next `darwin-rebuild switch` restores the values from `flake.nix`.
+
 ## Update
 
 Get the latest versions of all dependencies and apply them:
@@ -238,6 +278,10 @@ move the file away and keep your settings in `flake.nix`:
 ```sh
 mv ~/.gitconfig ~/.gitconfig.before-nix-darwin
 ```
+
+**An MCP server shows an error in Zed**
+Open the log with *zed: open log*. For `github`, check that
+`~/.config/dotfiles/github_token` exists and the token is not expired.
 
 **Homebrew cannot replace an app (if Homebrew is enabled)**
 Allow your terminal in *System Settings → Privacy & Security → App Management*,

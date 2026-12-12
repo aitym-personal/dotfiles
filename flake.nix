@@ -151,6 +151,43 @@
           on_new_window = "empty_tab";
           title_bar.show_onboarding_banner = false;
           autosave.after_delay.milliseconds = 1000;
+          agent = {
+            default_model = {
+              provider = "anthropic";
+              model = "claude-opus-5-5";
+            };
+            commit_message_model = {
+              provider = "anthropic";
+              model = "claude-haiku-5-5";
+            };
+            thread_summary_model = {
+              provider = "anthropic";
+              model = "claude-haiku-5-5";
+            };
+          };
+          agent_servers."Claude Code" = {
+            type = "custom";
+            command = lib.getExe pkgs.claude-agent-acp;
+          };
+        };
+        enableMcpIntegration = true;
+      };
+
+      programs.claude-code = {
+        enable = true;
+        enableMcpIntegration = true;
+      };
+
+      programs.mcp = {
+        enable = true;
+        servers = {
+          github = {
+            command = lib.getExe pkgs.github-mcp-server;
+            args = [ "stdio" ];
+            env.GITHUB_PERSONAL_ACCESS_TOKEN.file = "${config.home.homeDirectory}/.config/dotfiles/github_token";
+          };
+          context7.command = lib.getExe pkgs.context7-mcp;
+          nixos.command = lib.getExe pkgs.mcp-nixos;
         };
       };
     };
