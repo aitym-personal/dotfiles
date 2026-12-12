@@ -153,6 +153,43 @@ the author email:
 git rebase --exec 'git commit --amend --no-edit --reset-author -S' origin/main
 ```
 
+## AI in Zed
+
+Zed is the main editor. AI settings are in `programs.zed-editor`,
+`programs.claude-code` and `programs.mcp` in `flake.nix`. No API keys or
+tokens are stored in this repository.
+
+Claude works through your Claude subscription (Pro or Max), not through
+API keys. In the Agent Panel (⌘?) choose *+ → Claude Code* once. Zed
+remembers the last agent, so new threads start with Claude Code after that.
+The built-in Zed Agent is not configured. The `claude` command in the
+terminal is the same Claude Code with the same login.
+
+To sign in without a browser on every new Mac, create a long-lived
+subscription token once and save it in a file that is never committed:
+
+```sh
+claude setup-token
+pbpaste > ~/.config/dotfiles/claude_oauth_token   # copy the printed token first
+chmod 600 ~/.config/dotfiles/claude_oauth_token
+```
+
+Claude Code reads this file on every start, in Zed and in the terminal.
+Without the file, run `/login` in a Claude Code thread or `claude` in the
+terminal and sign in with your Claude account.
+
+Claude only suggests changes: every file edit and command needs your
+approval, and commands that change Git history (`git commit`, `git push`,
+`git reset` and similar) or use `gh` are blocked. Review the changes and
+commit them yourself. The rules are in `programs.claude-code.settings`.
+
+Zed and Claude Code get the same MCP servers. They need no keys:
+
+| Server     | What it does                               |
+|------------|--------------------------------------------|
+| `context7` | up-to-date documentation for libraries     |
+| `nixos`    | NixOS, Home Manager and nix-darwin options |
+
 ## Update
 
 Get the latest versions of all dependencies and apply them:
@@ -238,6 +275,14 @@ move the file away and keep your settings in `flake.nix`:
 ```sh
 mv ~/.gitconfig ~/.gitconfig.before-nix-darwin
 ```
+
+**Claude Code in Zed asks to log in again**
+Check that `~/.config/dotfiles/claude_oauth_token` exists and holds the
+token from `claude setup-token`. The token is valid for one year; create
+a new one when it expires.
+
+**An MCP server shows an error in Zed**
+Open the log with *zed: open log*.
 
 **Homebrew cannot replace an app (if Homebrew is enabled)**
 Allow your terminal in *System Settings → Privacy & Security → App Management*,
