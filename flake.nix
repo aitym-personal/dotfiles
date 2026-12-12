@@ -52,6 +52,15 @@
         show-recents = false;
       };
 
+      system.defaults.CustomUserPreferences."com.google.Chrome" = {
+        MetricsReportingEnabled = false;
+        UrlKeyedAnonymizedDataCollectionEnabled = false;
+        PrivacySandboxPromptEnabled = false;
+        PrivacySandboxAdTopicsEnabled = false;
+        PrivacySandboxSiteEnabledAdsEnabled = false;
+        PrivacySandboxAdMeasurementEnabled = false;
+      };
+
       system.defaults.controlcenter.BatteryShowPercentage = true;
 
       system.defaults.NSGlobalDomain."com.apple.swipescrolldirection" = false;
