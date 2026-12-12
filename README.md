@@ -68,8 +68,8 @@ softwareupdate --install-rosetta --agree-to-license
 
 ### Optional: Command Line Tools
 
-Needed for Apple's `git` (used in "Make changes" below), Homebrew
-and builds outside Nix:
+Needed for Homebrew and builds outside Nix. `git` itself comes from Nix
+after step 2:
 
 ```sh
 xcode-select --install
@@ -98,6 +98,60 @@ sudo darwin-rebuild switch --flake .#macbook
 
 Most changes apply right away. Some macOS settings, such as the scroll
 direction, take effect only after you log out and back in.
+
+## Sign commits
+
+Git signs every commit and tag with an SSH key. Name, email and signing
+settings are in `programs.git` in `flake.nix`. The key itself is never
+committed and never copied to the Nix store. It lives in
+`~/.config/dotfiles/`:
+
+| File                             | What it is   |
+|----------------------------------|--------------|
+| `~/.config/dotfiles/ssh_key`     | private key  |
+| `~/.config/dotfiles/ssh_key.pub` | public key   |
+
+Without the key, `git commit` fails. Create it once per Mac, or copy both
+files from your old Mac:
+
+```sh
+mkdir -p ~/.config/dotfiles
+ssh-keygen -t ed25519 -C "ramazanov.aitym@gmail.com" -N "" -f ~/.config/dotfiles/ssh_key
+chmod 600 ~/.config/dotfiles/ssh_key
+```
+
+`-N ""` creates the key without a passphrase, so commits from editors such
+as Zed work too. Drop `-N ""` to set a passphrase; then Git asks for it on
+every commit.
+
+Apply the configuration again. It writes
+`~/.config/git/allowed_signers`, which lets Git check your own signatures:
+
+```sh
+sudo darwin-rebuild switch --flake .#macbook
+```
+
+Add the public key on GitHub as a **Signing Key**: copy it with
+`pbcopy < ~/.config/dotfiles/ssh_key.pub`, then open
+*Settings → SSH and GPG keys → New SSH key*, choose *Key type: Signing Key*
+and paste. The commit email must be verified in your GitHub account.
+
+Check a commit:
+
+```sh
+git log --show-signature -1
+```
+
+It prints `Good "git" signature for ramazanov.aitym@gmail.com`. On GitHub
+the commit shows *Verified*.
+
+To sign commits made before the key was set up, rewrite them. Do this
+only for commits that are not pushed yet. `--reset-author` also fixes
+the author email:
+
+```sh
+git rebase --exec 'git commit --amend --no-edit --reset-author -S' origin/main
+```
 
 ## Update
 
@@ -169,6 +223,20 @@ completely (⌘Q) and open it again, then apply once more:
 
 ```sh
 sudo darwin-rebuild switch --flake .#macbook
+```
+
+**`Couldn't load public key /Users/aitym/.config/dotfiles/ssh_key`**
+or **`fatal: failed to write commit object`**
+The signing key is missing. Create it as described in "Sign commits",
+or copy it from your old Mac.
+
+**Git uses a different name, email or key than `flake.nix`**
+Settings in `~/.gitconfig` override the ones from `flake.nix`. See where a
+value comes from with `git config --show-origin --get user.email`, then
+move the file away and keep your settings in `flake.nix`:
+
+```sh
+mv ~/.gitconfig ~/.gitconfig.before-nix-darwin
 ```
 
 **Homebrew cannot replace an app (if Homebrew is enabled)**
