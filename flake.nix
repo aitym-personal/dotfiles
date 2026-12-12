@@ -83,8 +83,12 @@
       home-manager.useUserPackages = true;
     };
 
-    homeConfiguration = { pkgs, ... }: {
+    homeConfiguration = { pkgs, lib, ... }: {
       home.stateVersion = "26.11";
+
+      home.activation.setDefaultBrowser = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${pkgs.defaultbrowser}/bin/defaultbrowser chrome
+      '';
 
       programs.zed-editor = {
         enable = true;
