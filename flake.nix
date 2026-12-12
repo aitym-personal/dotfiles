@@ -52,6 +52,15 @@
         show-recents = false;
       };
 
+      system.defaults.CustomUserPreferences."com.google.Chrome" = {
+        MetricsReportingEnabled = false;
+        UrlKeyedAnonymizedDataCollectionEnabled = false;
+        PrivacySandboxPromptEnabled = false;
+        PrivacySandboxAdTopicsEnabled = false;
+        PrivacySandboxSiteEnabledAdsEnabled = false;
+        PrivacySandboxAdMeasurementEnabled = false;
+      };
+
       system.defaults.controlcenter.BatteryShowPercentage = true;
 
       system.defaults.NSGlobalDomain."com.apple.swipescrolldirection" = false;
@@ -74,8 +83,12 @@
       home-manager.useUserPackages = true;
     };
 
-    homeConfiguration = { pkgs, ... }: {
+    homeConfiguration = { pkgs, lib, ... }: {
       home.stateVersion = "26.11";
+
+      home.activation.setDefaultBrowser = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${pkgs.defaultbrowser}/bin/defaultbrowser chrome
+      '';
 
       programs.zed-editor = {
         enable = true;
