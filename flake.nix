@@ -83,7 +83,7 @@
       home-manager.useUserPackages = true;
     };
 
-    homeConfiguration = { pkgs, lib, ... }: {
+    homeConfiguration = { pkgs, lib, config, ... }: {
       home.stateVersion = "26.11";
 
       home.activation.setDefaultBrowser = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -100,6 +100,35 @@
             ${pkgs.jq}/bin/jq -n --arg f "$src" '{distribution: {import_bookmarks_from_file: $f}}' \
               > "$dir/Google Chrome Initial Preferences"
           fi
+        fi
+      '';
+
+      programs.git = {
+        enable = true;
+        settings = {
+          user = {
+            name = "Aitym Ramazanov";
+            email = "ramazanov.aitym@gmail.com";
+          };
+          gpg.ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
+        };
+        signing = {
+          format = "ssh";
+          key = "${config.home.homeDirectory}/.config/dotfiles/ssh_key";
+          signByDefault = true;
+        };
+      };
+
+      home.activation.gitAllowedSigners = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        pub="${config.programs.git.signing.key}.pub"
+        out="${config.programs.git.settings.gpg.ssh.allowedSignersFile}"
+        if [ -f "$pub" ]; then
+          run mkdir -p "$(dirname "$out")"
+          if [ -z "''${DRY_RUN:-}" ]; then
+            printf '%s namespaces="git" %s\n' ${lib.escapeShellArg config.programs.git.settings.user.email} "$(cut -d ' ' -f 1,2 "$pub")" > "$out"
+          fi
+        else
+          warnEcho "Git signing key $pub not found: commits will fail until you create it (see README)"
         fi
       '';
 
