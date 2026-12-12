@@ -33,6 +33,31 @@ because some macOS settings only apply after a new login.
 `macbook` is the configuration name. All available names are listed under
 `darwinConfigurations` in `flake.nix`.
 
+### Optional: Chrome bookmarks
+
+To get your bookmarks in Chrome on a new Mac, export them as HTML
+(Chrome: *Bookmarks → Bookmark Manager → ⋮ → Export bookmarks*) and save
+the file as `~/.config/dotfiles/bookmarks.html` before step 2. Never
+commit this file. Start Chrome after step 2: it imports the file on its
+first launch.
+
+This works only before Chrome is opened for the first time. On a Mac where
+Chrome is already in use, import the file by hand at
+`chrome://settings/importData`.
+
+To run the first-launch import again, start Chrome with a fresh profile.
+Quit Chrome (⌘Q), delete its data and apply again. This erases the local
+profile: history, open tabs, passwords and everything that is not synced
+to your Google account.
+
+```sh
+rm -rf ~/Library/"Application Support"/Google/Chrome
+cd ~/Projects/github.com/aitym-personal/dotfiles
+sudo darwin-rebuild switch --flake .#macbook
+```
+
+Then open Chrome. Check the bookmarks before you turn on sync.
+
 ### Optional: Rosetta 2
 
 Only needed to run apps built for Intel Macs:
@@ -129,6 +154,21 @@ Restart it if needed:
 
 ```sh
 sudo launchctl kickstart -k system/org.nixos.linux-builder
+```
+
+**`Operation not permitted` in `~/Library/Application Support/Google/Chrome`**
+macOS protects this folder, so `ls` fails and the bookmarks step cannot
+write Chrome's settings. Allow your terminal in
+*System Settings → Privacy & Security → Full Disk Access*, quit the terminal
+completely (⌘Q) and open it again, then apply once more.
+
+**`permission denied when trying to update apps, aborting activation`**
+macOS does not let your terminal change apps in `/Applications`. Allow it in
+*System Settings → Privacy & Security → App Management*, quit the terminal
+completely (⌘Q) and open it again, then apply once more:
+
+```sh
+sudo darwin-rebuild switch --flake .#macbook
 ```
 
 **Homebrew cannot replace an app (if Homebrew is enabled)**
