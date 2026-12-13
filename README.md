@@ -91,7 +91,7 @@ is not in a list, click **+** and add
 | List                | What for                                                                                                                  |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------|
 | *App Management*    | nix-darwin installs and updates Chrome and Zed in `/Applications/Nix Apps`. Without it the apply fails with `permission denied when trying to update apps`. |
-| *Full Disk Access*  | macOS protects Chrome's data folder. Without it the Chrome bookmarks step and the Chrome reset fail with `Operation not permitted` as soon as that folder exists. |
+| *Full Disk Access*  | macOS protects Chrome's data folder. Without it deleting the Chrome profile (see "Import Chrome bookmarks again") fails with `Operation not permitted`. |
 
 macOS may offer *Quit & Reopen*. Either way: **Quit Terminal** now.
 
@@ -128,7 +128,7 @@ chmod 700 ~/.config/dotfiles
 
 | File                                    | Needed | What it is and who reads it                                                                                          |
 |-----------------------------------------|--------|----------------------------------------------------------------------------------------------------------------------|
-| `~/.config/dotfiles/bookmarks.html`     | yes    | Chrome bookmarks. Step 6 prepares Chrome to import them on its first start. Without the file Chrome starts empty, and no error is shown. |
+| `~/.config/dotfiles/bookmarks.html`     | yes    | Chrome bookmarks. Step 6 writes `/Library/Google/Google Chrome Initial Preferences`, so that Chrome imports them on its first start. Without the file the apply prints a warning and Chrome starts without bookmarks. |
 | `~/.config/dotfiles/ssh_key`            | yes    | Private SSH key that signs Git commits. Git reads it on every commit.                                                |
 | `~/.config/dotfiles/ssh_key.pub`        | yes    | Public key of the pair. Step 6 builds `~/.config/git/allowed_signers` from it. You add it on GitHub in step 10.      |
 | `~/.config/dotfiles/claude_oauth_token` | yes    | Long-lived Claude subscription token. You create it in step 9. `claude` reads it on every start.                     |
@@ -176,7 +176,7 @@ and may show a window that asks you to confirm the change. If it appears,
 choose the button that switches to Google Chrome, not the one that keeps the
 old browser. The window may be hidden behind the Terminal window. If you do
 not confirm it, the apply still finishes, and you can set Chrome as the
-default browser in step 8. After the apply, `sudo` accepts Touch ID.
+default browser in *System Settings → Desktop & Dock → Default web browser*. After the apply, `sudo` accepts Touch ID.
 
 If it fails, find the message in [Troubleshooting](#troubleshooting), fix the
 cause and run the same command again. It is safe to repeat. A common
@@ -187,11 +187,11 @@ Check:
 - the output has no line `Git signing key … not found`;
 - `ls ~/.config/git/allowed_signers` finds the file;
 - `plutil -p "/Library/Managed Preferences/com.google.Chrome.plist"` prints the
-  six Chrome policies, all `false` (see [Chrome policies](#chrome-policies));
-- `cat ~/Library/"Application Support"/Google/Chrome/"Google Chrome Initial Preferences"`
-  prints a line with `import_bookmarks_from_file`. (If this file does not
-  exist, Chrome had been opened before: see
-  [Import Chrome bookmarks again](#import-chrome-bookmarks-again).)
+  seven Chrome policies, all `false` (see [Chrome policies](#chrome-policies));
+- `cat "/Library/Google/Google Chrome Initial Preferences"` prints a line with
+  `import_bookmarks_from_file`. (If the file does not exist, the apply could
+  not find `~/.config/dotfiles/bookmarks.html`: put it there, see step 5, and
+  apply again before you open Chrome.)
 
 `macbook` is the configuration name. All available names are listed under
 `darwinConfigurations` in `flake.nix`.
@@ -211,13 +211,16 @@ Open Chrome from the Dock. Do this before anything else touches Chrome: it
 imports the bookmarks only on its very first start.
 
 Check: the bookmarks are there (*Bookmarks → Bookmark Manager*, ⌥⌘B), and
-Chrome is the default browser (*Chrome Settings → Default browser*; if it is
-not, click *Make default* there). Only then sign in to Chrome and turn on
+Chrome is the default browser (*System Settings → Desktop & Dock → Default web
+browser*; if it is not, choose Google Chrome there). Chrome itself shows no
+prompt and no welcome page. Only then sign in to Chrome and turn on
 sync. If the bookmarks are missing, see
 [Import Chrome bookmarks again](#import-chrome-bookmarks-again).
 
-Also open `chrome://policy`: it must list the policies from
-[Chrome policies](#chrome-policies).
+Also open `chrome://policy`: it must list the seven policies from
+[Chrome policies](#chrome-policies). The four `PrivacySandbox…` policies show
+the status *Deprecated*, which is normal; `UrlKeyedAnonymizedDataCollectionEnabled`
+shows *OK*.
 
 ### 9. First start of Zed and the Claude token
 
@@ -275,17 +278,19 @@ Use this only if step 8 did not import the bookmarks, for example because
 Chrome had been opened before step 6. The simple way is to import by hand
 at `chrome://settings/importData`.
 
-To run the first-start import again, start Chrome with a fresh profile.
-This erases the local profile: history, open tabs, passwords and everything
-that is not synced to your Google account. Quit Chrome (⌘Q), then run:
+Chrome reads `/Library/Google/Google Chrome Initial Preferences` only when it
+creates a new profile. To run the import again, start Chrome with a fresh
+profile. This erases the local profile: history, open tabs, passwords and
+everything that is not synced to your Google account. Quit Chrome (⌘Q), then run:
 
 ```sh
 rm -rf ~/Library/"Application Support"/Google/Chrome
-sudo darwin-rebuild switch --flake github:aitym-personal/dotfiles#macbook
 ```
 
-The first command needs *Full Disk Access* for Terminal (step 3). Then open
-Chrome and check the bookmarks before you turn on sync.
+The command needs *Full Disk Access* for Terminal (step 3). Open Chrome and
+check the bookmarks before you turn on sync. If the file in `/Library/Google`
+is missing, put `bookmarks.html` in place (step 5) and apply the configuration
+before you open Chrome.
 
 ## Make changes
 
@@ -372,20 +377,60 @@ and [nixfmt](https://github.com/NixOS/nixfmt) formats them on save. Both
 come from Nix, so nothing else needs to be installed. The settings are in
 `programs.zed-editor` in `flake.nix`.
 
+## Chrome first start
+
+What the configuration does so that a new Chrome starts without extra windows
+and with your bookmarks. Three separate mechanisms work together, all set up by
+the apply in step 6:
+
+| What you get on the first start            | How it is done                                                                                         | Where in `flake.nix`                      |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| Your bookmarks are imported                | A system file with the setting `import_bookmarks_from_file` (see below).                               | `system.activationScripts.postActivation` |
+| No welcome page, no *What's New* page      | The policy `PromotionalTabsEnabled = false` (see [Chrome policies](#chrome-policies)).                 | `system.activationScripts.postActivation` |
+| No "make Chrome the default browser" prompt, Chrome is the default browser | The policy `DefaultBrowserSettingEnabled = false` stops Chrome's own prompt; the apply itself sets Chrome as the default browser. | `system.activationScripts.postActivation`, `home.activation.setDefaultBrowser` |
+
+**Bookmarks import.** Chrome reads
+`/Library/Google/Google Chrome Initial Preferences` once, when it creates a
+profile for the first time. The apply writes this file (as root, so that it
+works even when the Chrome folder in your home is protected) with one setting:
+`import_bookmarks_from_file`, the path to `~/.config/dotfiles/bookmarks.html`.
+
+- If `bookmarks.html` is missing, the apply prints a warning and removes the
+  file. Chrome then starts without bookmarks.
+- Changes to the file have no effect on a profile that already exists. To
+  import again, see [Import Chrome bookmarks again](#import-chrome-bookmarks-again).
+- Check: `cat "/Library/Google/Google Chrome Initial Preferences"` prints the
+  path of your `bookmarks.html`.
+
+**Not handled.** Chrome's offer to sign in and turn on sync is not switched off:
+no setting for it is configured here. Decline it, or sign in after you have
+checked the bookmarks (step 8).
+
 ## Chrome policies
 
-`flake.nix` turns off Chrome usage statistics and the Privacy Sandbox
-(ad topics, site-suggested ads, ad measurement and the Privacy Sandbox
-prompt). These are Chrome *policies*, six keys in total:
+`flake.nix` turns off one kind of Chrome data collection (URL-keyed anonymized
+data), the Privacy Sandbox (ad topics, site-suggested ads, ad measurement and
+the Privacy Sandbox prompt), the welcome and promotional tabs, and Chrome's
+own default browser prompt. These are Chrome *policies*, seven keys in total:
 
 | Policy                                     | Value   |
 |--------------------------------------------|---------|
-| `MetricsReportingEnabled`                  | `false` |
 | `UrlKeyedAnonymizedDataCollectionEnabled`  | `false` |
 | `PrivacySandboxPromptEnabled`              | `false` |
 | `PrivacySandboxAdTopicsEnabled`            | `false` |
 | `PrivacySandboxSiteEnabledAdsEnabled`      | `false` |
 | `PrivacySandboxAdMeasurementEnabled`       | `false` |
+| `PromotionalTabsEnabled`                   | `false` |
+| `DefaultBrowserSettingEnabled`             | `false` |
+
+- `PromotionalTabsEnabled = false`: Chrome does not open the welcome page and
+  the *What's New* page on the first start and after updates. Only the new tab
+  page opens.
+- `DefaultBrowserSettingEnabled = false`: Chrome never checks whether it is the
+  default browser and never asks to become it. According to Google's policy
+  description, Chrome also disables its own *Make default* button. The default
+  browser is set by the apply instead (see step 6). If you ever need to change
+  it, use *System Settings → Desktop & Dock → Default web browser*.
 
 Chrome on macOS applies a policy only if macOS marks it as *managed*. The
 usual preferences of a user, in `~/Library/Preferences`, are not managed,
@@ -398,19 +443,39 @@ What you see because of this:
 - Chrome shows *Managed by your organization* in its menu and on
   `chrome://management`. Nobody manages your Mac; this is how Chrome
   reports any policy.
-- `chrome://policy` lists the six policies with the source *Platform* and the
-  level *Mandatory*. After a change in `flake.nix`, apply and restart Chrome,
-  or press *Reload policies* on that page.
+- `chrome://policy` lists the policies with the source *Platform*, the
+  applies-to value *Machine* and the level *Mandatory*. After a change in
+  `flake.nix`, apply and restart Chrome, or press *Reload policies* on that
+  page.
 - The matching switches in Chrome's settings are locked.
 
 To change a policy, edit the list in `flake.nix` and apply. Removing a policy
 from the list does not delete the file: delete it by hand with
 `sudo rm "/Library/Managed Preferences/com.google.Chrome.plist"`.
 
-Older versions of this configuration wrote the same six keys to
-`~/Library/Preferences/com.google.Chrome.plist`. They do nothing and can stay;
-to remove them, quit Chrome and run `defaults delete com.google.Chrome <key>`
-for each key.
+The *Status* column of `chrome://policy` for these policies:
+
+| Status       | Meaning                                                                                       |
+|--------------|-----------------------------------------------------------------------------------------------|
+| *OK*         | The policy is applied.                                                                        |
+| *Deprecated* | The policy is still read and applied, but Google plans to remove it from Chrome. This is the normal status of the four `PrivacySandbox…` policies. Keep them until Chrome drops them, because without them the features they switch off may come back. |
+| *Ignored*    | Chrome read the policy and did not apply it. Click the row to read the reason.                |
+
+**Old values in `~/Library/Preferences`.** Chrome also reads policies from
+`~/Library/Preferences/com.google.Chrome.plist`, so old values written there by
+earlier versions of this configuration can show up on `chrome://policy` with an
+error or a wrong status. On the Mac where the configuration was changed, remove
+them: quit Chrome (⌘Q) and run
+
+```sh
+for k in MetricsReportingEnabled UrlKeyedAnonymizedDataCollectionEnabled \
+  PrivacySandboxPromptEnabled PrivacySandboxAdTopicsEnabled \
+  PrivacySandboxSiteEnabledAdsEnabled PrivacySandboxAdMeasurementEnabled; do
+  defaults delete com.google.Chrome "$k" 2>/dev/null
+done
+```
+
+A new Mac does not have these values.
 
 ## Update
 
@@ -522,10 +587,9 @@ sudo launchctl kickstart -k system/org.nixos.linux-builder
 ```
 
 **`Operation not permitted` in `~/Library/Application Support/Google/Chrome`**
-macOS protects this folder, so `ls` fails and the bookmarks step cannot
-write Chrome's settings. Allow your terminal in
+macOS protects this folder, so `ls` and `rm` fail. Allow your terminal in
 *System Settings → Privacy & Security → Full Disk Access*, quit the terminal
-completely (⌘Q) and open it again, then apply once more.
+completely (⌘Q) and open it again, then repeat the command.
 
 **`permission denied when trying to update apps, aborting activation`**
 macOS does not let your terminal change apps in `/Applications`. Allow it in
