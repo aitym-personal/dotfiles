@@ -186,6 +186,8 @@ Check:
 
 - the output has no line `Git signing key … not found`;
 - `ls ~/.config/git/allowed_signers` finds the file;
+- `plutil -p "/Library/Managed Preferences/com.google.Chrome.plist"` prints the
+  six Chrome policies, all `false` (see [Chrome policies](#chrome-policies));
 - `cat ~/Library/"Application Support"/Google/Chrome/"Google Chrome Initial Preferences"`
   prints a line with `import_bookmarks_from_file`. (If this file does not
   exist, Chrome had been opened before: see
@@ -213,6 +215,9 @@ Chrome is the default browser (*Chrome Settings → Default browser*; if it is
 not, click *Make default* there). Only then sign in to Chrome and turn on
 sync. If the bookmarks are missing, see
 [Import Chrome bookmarks again](#import-chrome-bookmarks-again).
+
+Also open `chrome://policy`: it must list the policies from
+[Chrome policies](#chrome-policies).
 
 ### 9. First start of Zed and the Claude token
 
@@ -366,6 +371,46 @@ Zed installs the `nix` extension on its first start. `.nix` files get
 and [nixfmt](https://github.com/NixOS/nixfmt) formats them on save. Both
 come from Nix, so nothing else needs to be installed. The settings are in
 `programs.zed-editor` in `flake.nix`.
+
+## Chrome policies
+
+`flake.nix` turns off Chrome usage statistics and the Privacy Sandbox
+(ad topics, site-suggested ads, ad measurement and the Privacy Sandbox
+prompt). These are Chrome *policies*, six keys in total:
+
+| Policy                                     | Value   |
+|--------------------------------------------|---------|
+| `MetricsReportingEnabled`                  | `false` |
+| `UrlKeyedAnonymizedDataCollectionEnabled`  | `false` |
+| `PrivacySandboxPromptEnabled`              | `false` |
+| `PrivacySandboxAdTopicsEnabled`            | `false` |
+| `PrivacySandboxSiteEnabledAdsEnabled`      | `false` |
+| `PrivacySandboxAdMeasurementEnabled`       | `false` |
+
+Chrome on macOS applies a policy only if macOS marks it as *managed*. The
+usual preferences of a user, in `~/Library/Preferences`, are not managed,
+so Chrome ignores them. That is why the apply writes the policies to
+`/Library/Managed Preferences/com.google.Chrome.plist`, a file that only
+root can change. Chrome reads it at startup.
+
+What you see because of this:
+
+- Chrome shows *Managed by your organization* in its menu and on
+  `chrome://management`. Nobody manages your Mac; this is how Chrome
+  reports any policy.
+- `chrome://policy` lists the six policies with the source *Platform* and the
+  level *Mandatory*. After a change in `flake.nix`, apply and restart Chrome,
+  or press *Reload policies* on that page.
+- The matching switches in Chrome's settings are locked.
+
+To change a policy, edit the list in `flake.nix` and apply. Removing a policy
+from the list does not delete the file: delete it by hand with
+`sudo rm "/Library/Managed Preferences/com.google.Chrome.plist"`.
+
+Older versions of this configuration wrote the same six keys to
+`~/Library/Preferences/com.google.Chrome.plist`. They do nothing and can stay;
+to remove them, quit Chrome and run `defaults delete com.google.Chrome <key>`
+for each key.
 
 ## Update
 
