@@ -379,14 +379,32 @@ come from Nix, so nothing else needs to be installed. The settings are in
 
 ## Chrome first start
 
-Chrome reads `/Library/Google/Google Chrome Initial Preferences` once, when it
-creates a profile for the first time. The apply writes this file (as root, so
-that it works even when the Chrome folder in your home is protected) with one
-setting: `import_bookmarks_from_file`, the path to
-`~/.config/dotfiles/bookmarks.html`. If that file is missing, the apply prints
-a warning and removes the initial preferences file. Changes to the file have
-no effect on a profile that already exists. The welcome page and the default
-browser prompt are not handled here but by the policies below.
+What the configuration does so that a new Chrome starts without extra windows
+and with your bookmarks. Three separate mechanisms work together, all set up by
+the apply in step 6:
+
+| What you get on the first start            | How it is done                                                                                         | Where in `flake.nix`                      |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| Your bookmarks are imported                | A system file with the setting `import_bookmarks_from_file` (see below).                               | `system.activationScripts.postActivation` |
+| No welcome page, no *What's New* page      | The policy `PromotionalTabsEnabled = false` (see [Chrome policies](#chrome-policies)).                 | `system.activationScripts.postActivation` |
+| No "make Chrome the default browser" prompt, Chrome is the default browser | The policy `DefaultBrowserSettingEnabled = false` stops Chrome's own prompt; the apply itself sets Chrome as the default browser. | `system.activationScripts.postActivation`, `home.activation.setDefaultBrowser` |
+
+**Bookmarks import.** Chrome reads
+`/Library/Google/Google Chrome Initial Preferences` once, when it creates a
+profile for the first time. The apply writes this file (as root, so that it
+works even when the Chrome folder in your home is protected) with one setting:
+`import_bookmarks_from_file`, the path to `~/.config/dotfiles/bookmarks.html`.
+
+- If `bookmarks.html` is missing, the apply prints a warning and removes the
+  file. Chrome then starts without bookmarks.
+- Changes to the file have no effect on a profile that already exists. To
+  import again, see [Import Chrome bookmarks again](#import-chrome-bookmarks-again).
+- Check: `cat "/Library/Google/Google Chrome Initial Preferences"` prints the
+  path of your `bookmarks.html`.
+
+**Not handled.** Chrome's offer to sign in and turn on sync is not switched off:
+no setting for it is configured here. Decline it, or sign in after you have
+checked the bookmarks (step 8).
 
 ## Chrome policies
 
