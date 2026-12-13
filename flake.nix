@@ -11,7 +11,7 @@
 
   outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager }:
   let
-    configuration = { pkgs, lib, ... }: {
+    configuration = { pkgs, lib, config, ... }: {
       nixpkgs.config.allowUnfree = true;
 
       environment.systemPackages =
@@ -65,12 +65,23 @@
               DefaultBrowserSettingEnabled = false;
             }
           );
+          bookmarks = "${config.users.users.aitym.home}/.config/dotfiles/bookmarks.html";
+          initialPreferences = "/Library/Google/Google Chrome Initial Preferences";
         in
         ''
           echo "installing Chrome policies..." >&2
           mkdir -p "/Library/Managed Preferences"
           install -m 644 -o root -g wheel ${chromePolicies} "/Library/Managed Preferences/com.google.Chrome.plist"
           killall cfprefsd 2>/dev/null || true
+          if [ -f ${lib.escapeShellArg bookmarks} ]; then
+            echo "Chrome will import bookmarks on its first start..." >&2
+            mkdir -p /Library/Google
+            ${pkgs.jq}/bin/jq -n --arg f ${lib.escapeShellArg bookmarks} '{distribution: {import_bookmarks_from_file: $f}}' > ${lib.escapeShellArg initialPreferences}
+            chmod 644 ${lib.escapeShellArg initialPreferences}
+          else
+            echo "warning: ${bookmarks} not found, Chrome will start without bookmarks" >&2
+            rm -f ${lib.escapeShellArg initialPreferences}
+          fi
         '';
 
       system.defaults.controlcenter.BatteryShowPercentage = true;
@@ -100,19 +111,6 @@
 
       home.activation.setDefaultBrowser = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run ${pkgs.defaultbrowser}/bin/defaultbrowser chrome
-      '';
-
-      home.activation.chromeBookmarksImport = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        src="$HOME/.config/dotfiles/bookmarks.html"
-        dir="$HOME/Library/Application Support/Google/Chrome"
-        if [ -f "$src" ] && [ ! -d "$dir/Default" ]; then
-          verboseEcho "Chrome will import bookmarks from $src on first launch"
-          run mkdir -p "$dir"
-          if [ -z "''${DRY_RUN:-}" ]; then
-            ${pkgs.jq}/bin/jq -n --arg f "$src" '{distribution: {import_bookmarks_from_file: $f}}' \
-              > "$dir/Google Chrome Initial Preferences"
-          fi
-        fi
       '';
 
       programs.git = {

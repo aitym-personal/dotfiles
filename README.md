@@ -91,7 +91,7 @@ is not in a list, click **+** and add
 | List                | What for                                                                                                                  |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------|
 | *App Management*    | nix-darwin installs and updates Chrome and Zed in `/Applications/Nix Apps`. Without it the apply fails with `permission denied when trying to update apps`. |
-| *Full Disk Access*  | macOS protects Chrome's data folder. Without it the Chrome bookmarks step and the Chrome reset fail with `Operation not permitted` as soon as that folder exists. |
+| *Full Disk Access*  | macOS protects Chrome's data folder. Without it deleting the Chrome profile (see "Import Chrome bookmarks again") fails with `Operation not permitted`. |
 
 macOS may offer *Quit & Reopen*. Either way: **Quit Terminal** now.
 
@@ -128,7 +128,7 @@ chmod 700 ~/.config/dotfiles
 
 | File                                    | Needed | What it is and who reads it                                                                                          |
 |-----------------------------------------|--------|----------------------------------------------------------------------------------------------------------------------|
-| `~/.config/dotfiles/bookmarks.html`     | yes    | Chrome bookmarks. Step 6 prepares Chrome to import them on its first start. Without the file Chrome starts empty, and no error is shown. |
+| `~/.config/dotfiles/bookmarks.html`     | yes    | Chrome bookmarks. Step 6 writes `/Library/Google/Google Chrome Initial Preferences`, so that Chrome imports them on its first start. Without the file the apply prints a warning and Chrome starts without bookmarks. |
 | `~/.config/dotfiles/ssh_key`            | yes    | Private SSH key that signs Git commits. Git reads it on every commit.                                                |
 | `~/.config/dotfiles/ssh_key.pub`        | yes    | Public key of the pair. Step 6 builds `~/.config/git/allowed_signers` from it. You add it on GitHub in step 10.      |
 | `~/.config/dotfiles/claude_oauth_token` | yes    | Long-lived Claude subscription token. You create it in step 9. `claude` reads it on every start.                     |
@@ -188,10 +188,10 @@ Check:
 - `ls ~/.config/git/allowed_signers` finds the file;
 - `plutil -p "/Library/Managed Preferences/com.google.Chrome.plist"` prints the
   seven Chrome policies, all `false` (see [Chrome policies](#chrome-policies));
-- `cat ~/Library/"Application Support"/Google/Chrome/"Google Chrome Initial Preferences"`
-  prints a line with `import_bookmarks_from_file`. (If this file does not
-  exist, Chrome had been opened before: see
-  [Import Chrome bookmarks again](#import-chrome-bookmarks-again).)
+- `cat "/Library/Google/Google Chrome Initial Preferences"` prints a line with
+  `import_bookmarks_from_file`. (If the file does not exist, the apply could
+  not find `~/.config/dotfiles/bookmarks.html`: put it there, see step 5, and
+  apply again before you open Chrome.)
 
 `macbook` is the configuration name. All available names are listed under
 `darwinConfigurations` in `flake.nix`.
@@ -278,17 +278,19 @@ Use this only if step 8 did not import the bookmarks, for example because
 Chrome had been opened before step 6. The simple way is to import by hand
 at `chrome://settings/importData`.
 
-To run the first-start import again, start Chrome with a fresh profile.
-This erases the local profile: history, open tabs, passwords and everything
-that is not synced to your Google account. Quit Chrome (⌘Q), then run:
+Chrome reads `/Library/Google/Google Chrome Initial Preferences` only when it
+creates a new profile. To run the import again, start Chrome with a fresh
+profile. This erases the local profile: history, open tabs, passwords and
+everything that is not synced to your Google account. Quit Chrome (⌘Q), then run:
 
 ```sh
 rm -rf ~/Library/"Application Support"/Google/Chrome
-sudo darwin-rebuild switch --flake github:aitym-personal/dotfiles#macbook
 ```
 
-The first command needs *Full Disk Access* for Terminal (step 3). Then open
-Chrome and check the bookmarks before you turn on sync.
+The command needs *Full Disk Access* for Terminal (step 3). Open Chrome and
+check the bookmarks before you turn on sync. If the file in `/Library/Google`
+is missing, put `bookmarks.html` in place (step 5) and apply the configuration
+before you open Chrome.
 
 ## Make changes
 
@@ -374,6 +376,17 @@ Zed installs the `nix` extension on its first start. `.nix` files get
 and [nixfmt](https://github.com/NixOS/nixfmt) formats them on save. Both
 come from Nix, so nothing else needs to be installed. The settings are in
 `programs.zed-editor` in `flake.nix`.
+
+## Chrome first start
+
+Chrome reads `/Library/Google/Google Chrome Initial Preferences` once, when it
+creates a profile for the first time. The apply writes this file (as root, so
+that it works even when the Chrome folder in your home is protected) with one
+setting: `import_bookmarks_from_file`, the path to
+`~/.config/dotfiles/bookmarks.html`. If that file is missing, the apply prints
+a warning and removes the initial preferences file. Changes to the file have
+no effect on a profile that already exists. The welcome page and the default
+browser prompt are not handled here but by the policies below.
 
 ## Chrome policies
 
@@ -556,10 +569,9 @@ sudo launchctl kickstart -k system/org.nixos.linux-builder
 ```
 
 **`Operation not permitted` in `~/Library/Application Support/Google/Chrome`**
-macOS protects this folder, so `ls` fails and the bookmarks step cannot
-write Chrome's settings. Allow your terminal in
+macOS protects this folder, so `ls` and `rm` fail. Allow your terminal in
 *System Settings → Privacy & Security → Full Disk Access*, quit the terminal
-completely (⌘Q) and open it again, then apply once more.
+completely (⌘Q) and open it again, then repeat the command.
 
 **`permission denied when trying to update apps, aborting activation`**
 macOS does not let your terminal change apps in `/Applications`. Allow it in
