@@ -89,8 +89,8 @@ names, commit messages and pull requests are described in
 
 ## Update
 
-Update all dependencies and apply. Quit the apps first (⌘Q) so that they can be
-replaced:
+In your local copy (see "Make changes"), update all dependencies and apply. Quit
+the apps first (⌘Q) so that they can be replaced:
 
 ```sh
 cd ~/Projects/github.com/aitym-personal/dotfiles

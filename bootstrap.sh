@@ -6,14 +6,14 @@
 # skipped. When you must do something by hand, it prints "STOP:", the exact
 # instructions, and exits. Do what it says and run the script again.
 #
-# Personal files live in ~/.config/dotfiles (see the comments in flake.nix):
+# Personal files live in ~/.config/dotfiles (see "How it works" in the README):
 # bookmarks.html is required; the signing key is created if missing; the Claude
 # token is created by hand after the first start (see the last lines of output).
 #
 #   curl -fsSL -o /tmp/bootstrap.sh https://raw.githubusercontent.com/aitym-personal/dotfiles/main/bootstrap.sh
 #   bash /tmp/bootstrap.sh
 
-set -euo pipefail
+set -Eeuo pipefail
 
 REPO="aitym-personal/dotfiles"
 CONFIG="macbook"
@@ -24,6 +24,9 @@ NIX_DAEMON_SH="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 ok() { printf '    ok: %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
+
+# A command failed without its own message: tell where, so that nothing fails silently.
+trap 'printf "\nERROR: a command failed (line %s). Read the messages above, fix the cause and run the script again.\n" "$LINENO" >&2' ERR
 
 # die "headline" "line" "line" ...: print a STOP block and exit.
 die() {
@@ -45,9 +48,9 @@ ok "macOS on Apple Silicon, user $(id -un)"
 note "You will be asked for your password (sudo)."
 sudo -v
 # Keep the sudo ticket alive during the long steps; stop when the script ends.
-(while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || exit; sleep 50; done) &
+(while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || exit; sleep 50; done) >/dev/null 2>&1 &
 SUDO_KEEPALIVE_PID=$!
-trap 'kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
+trap 'pkill -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
 
 # 1. Xcode Command Line Tools --------------------------------------------------
 step "1/7 Xcode Command Line Tools"
@@ -73,7 +76,11 @@ fi
 
 # 3. Permissions for the terminal ---------------------------------------------
 step "3/7 Permissions for the terminal"
-if ls "$HOME/Library/Safari" >/dev/null 2>&1; then
+# ~/Library/Safari is protected by macOS: ls fails with "Operation not permitted"
+# without Full Disk Access. Any other result (even a missing folder) is not a
+# permission problem.
+fda_error="$(ls "$HOME/Library/Safari" 2>&1 >/dev/null || true)"
+if [[ "$fda_error" != *"Operation not permitted"* ]]; then
   ok "Full Disk Access is on"
 else
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles" >/dev/null 2>&1 || true
