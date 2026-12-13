@@ -221,8 +221,8 @@
     darwinConfigurations."macbook" = nix-darwin.lib.darwinSystem {
       modules = [
         configuration
-	home-manager.darwinModules.home-manager
-	{ home-manager.users.aitym = homeConfiguration; }
+        home-manager.darwinModules.home-manager
+        { home-manager.users.aitym = homeConfiguration; }
       ];
     };
   };
