@@ -47,6 +47,7 @@ sudo -v
 # Keep the sudo ticket alive during the long steps; stop when the script ends.
 (while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || exit; sleep 50; done) >/dev/null 2>&1 &
 SUDO_KEEPALIVE_PID=$!
+disown "$SUDO_KEEPALIVE_PID"
 IDENTITY_TMP=""
 trap 'pkill -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; [ -z "$IDENTITY_TMP" ] || rm -f "$IDENTITY_TMP"' EXIT
 
