@@ -5,10 +5,10 @@ MacBook, built with [nix-darwin](https://github.com/nix-darwin/nix-darwin)
 and Nix flakes: system settings, installed packages and apps, and their
 configuration.
 
-Everything is declared in [`flake.nix`](flake.nix) and explained in comments
-next to the code. Exact versions of all dependencies are pinned in
-[`flake.lock`](flake.lock). Secrets and personal files are never stored here:
-they live in `~/.config/dotfiles` on the Mac.
+Everything is declared in [`flake.nix`](flake.nix), which has no comments: read
+[How it works](#how-it-works) first. Exact versions of all dependencies are
+pinned in [`flake.lock`](flake.lock). Secrets and personal files are never
+stored here: they live in `~/.config/dotfiles` on the Mac.
 
 ## Set up a new Mac
 
@@ -45,6 +45,28 @@ exactly what. Do that, then run `bash /tmp/bootstrap.sh` again.
 steps (log out, first start of the apps, signing key on GitHub) comes from the
 script, so it is always up to date. A restart of the Mac is not needed unless
 macOS itself asks for it.
+
+## How it works
+
+These rules explain `flake.nix`. They describe how things are done, not which
+settings exist: to see the settings, read the file, where every program has its
+own block.
+
+- **One source of truth.** `flake.nix` describes the system (nix-darwin) and the
+  user environment (Home Manager). Applying it makes the Mac match the file.
+- **Personal files stay outside.** Secrets and personal data (bookmarks, keys,
+  tokens) are read from `~/.config/dotfiles`. The configuration never copies
+  them to the Nix store, and `bootstrap.sh` checks that they exist.
+- **System-level settings.** Some apps honor a setting only from a system
+  location or only at their very first start (for example Chrome policies and
+  first-run preferences). Such settings are written by activation scripts that
+  run as root on every apply. They cannot change a profile that already exists.
+- **Settings that apps also edit.** Some apps write to their own settings file
+  (for example Zed). An apply writes the keys declared in `flake.nix` again and
+  keeps the other keys.
+- **Check in the app.** When a setting has no visible effect, look at what the
+  app itself reports (for example `chrome://policy` in Chrome) before changing
+  the configuration.
 
 ## Make changes
 
