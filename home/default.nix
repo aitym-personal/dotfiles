@@ -4,6 +4,7 @@
     ./claude-code.nix
     ./git.nix
     ./mcp.nix
+    ./ssh.nix
     ./zed.nix
   ];
 

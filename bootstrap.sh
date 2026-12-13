@@ -47,6 +47,7 @@ sudo -v
 # Keep the sudo ticket alive during the long steps; stop when the script ends.
 (while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || exit; sleep 50; done) >/dev/null 2>&1 &
 SUDO_KEEPALIVE_PID=$!
+disown "$SUDO_KEEPALIVE_PID"
 IDENTITY_TMP=""
 trap 'pkill -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; [ -z "$IDENTITY_TMP" ] || rm -f "$IDENTITY_TMP"' EXIT
 
@@ -198,12 +199,12 @@ done
 ok "Chrome policies, Chrome initial preferences and Git allowed signers are in place"
 
 # Finish: what is left to do by hand, only the steps that are still needed ------
-# Is this Mac's signing key already on GitHub? Ask GitHub for the signing keys of
-# GITHUB_USER. Any failure (no network, rate limit) counts as "not there": the
-# step is shown again.
-github_has_signing_key() {
+# Is this Mac's key already on GitHub as an authentication key and as a signing
+# key? Ask GitHub for both lists of GITHUB_USER. Any failure (no network, rate
+# limit) counts as "not there": the step is shown again.
+github_has_key() {
   local keys key
-  keys="$(curl -fsS --max-time 10 "https://api.github.com/users/$GITHUB_USER/ssh_signing_keys" 2>/dev/null)" || return 1
+  keys="$(curl -fsS --max-time 10 "https://api.github.com/users/$GITHUB_USER/$1" 2>/dev/null)" || return 1
   key="$(cut -d' ' -f2 "$CONFIG_DIR/ssh_key.pub")"
   [[ "$keys" == *"$key"* ]]
 }
@@ -221,10 +222,12 @@ if [ ! -s "$CONFIG_DIR/claude_oauth_token" ]; then
      chmod 600 $CONFIG_DIR/claude_oauth_token
      In Zed: Agent Panel -> + -> Claude Code.")
 fi
-if ! github_has_signing_key; then
+if ! github_has_key keys || ! github_has_key ssh_signing_keys; then
   pbcopy <"$CONFIG_DIR/ssh_key.pub" || true
-  todo+=("Add the signing key on GitHub: Settings -> SSH and GPG keys -> New SSH key,
-     Key type: Signing Key. The public key is in your clipboard now; if you copied
+  todo+=("Add the SSH key on GitHub: Settings -> SSH and GPG keys -> New SSH key,
+     Do it twice with the same key: once with Key type: Authentication Key (to push)
+     and once with Key type: Signing Key (to sign commits). The public key is in
+     your clipboard now; if you copied
      something else, run: pbcopy < $CONFIG_DIR/ssh_key.pub")
 fi
 
