@@ -57,7 +57,8 @@ which settings exist: to see the settings, read the files.
   the settings of the whole system, `home/` the settings of the user, and each
   program or topic has its own file there (a program that needs both has a file
   in each folder). `hosts/` describes the machine, `identity.nix` the user name,
-  full name, e-mail and host name. A new program is a new file plus one line in
+  full name, e-mail, GitHub account and host name. It is the only place with
+  personal settings: the `.nix` files and `bootstrap.sh` read them from it. A new program is a new file plus one line in
   the list of its folder.
 - **Personal files stay outside.** Secrets and personal data (bookmarks, keys,
   tokens) are read from `~/.config/dotfiles`. The configuration never copies
@@ -116,9 +117,9 @@ sudo nix-collect-garbage -d         # delete old configurations (no rollback aft
 
 ## Use it for your own Mac
 
-Fork this repository and make it yours. Edit `identity.nix` and the constants
-at the top of `bootstrap.sh` (user name, e-mail, GitHub account,
-`aitym-personal/dotfiles`) and replace them with your own values. The platform
+Fork this repository and make it yours. Edit `identity.nix` and replace the
+values with your own, and set `REPO` at the top of `bootstrap.sh` to your
+fork. Nothing else holds personal settings. The platform
 is Apple Silicon (`aarch64-darwin`) only.
 
 ## Troubleshooting
