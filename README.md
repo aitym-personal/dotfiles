@@ -43,7 +43,7 @@ exactly what. Do that, then run `bash /tmp/bootstrap.sh` again.
 
 **4. Do what the script prints after `Done.`** The script prints only the
 manual steps that are still needed (for example log out, first start of the
-apps, signing key on GitHub), so on a repeated run it can say that nothing is
+apps, SSH key on GitHub), so on a repeated run it can say that nothing is
 left. A restart of the Mac is not needed unless macOS itself asks for it.
 
 ## How it works
