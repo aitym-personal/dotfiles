@@ -16,11 +16,8 @@
 set -Eeuo pipefail
 
 REPO="aitym-personal/dotfiles"
-CONFIG="macbook"
-USERNAME="aitym"
-EMAIL="ramazanov.aitym@gmail.com"
-GITHUB_USER="aitym-ramazanov"
-CONFIG_DIR="$HOME/.config/dotfiles"
+# Personal settings (user name, e-mail, host name, ...) are not set here: they
+# are read from identity.nix in step 4, once Nix is available.
 NIX_DAEMON_SH="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
 
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
@@ -44,15 +41,14 @@ step "0/7 Checking the system"
 [ "$(uname -s)" = "Darwin" ] || die "This script runs on macOS only."
 [ "$(uname -m)" = "arm64" ] || die "This configuration is for Apple Silicon (arm64) Macs only."
 [ "$(id -u)" -ne 0 ] || die "Do not run this script with sudo." "Run it as your normal user."
-[ "$(id -un)" = "$USERNAME" ] || die "The configuration is for the user $USERNAME, you are $(id -un)." \
-  "Sign in as $USERNAME (see \"Use it for your own Mac\" in the README to change the user)."
 ok "macOS on Apple Silicon, user $(id -un)"
 note "You will be asked for your password (sudo)."
 sudo -v
 # Keep the sudo ticket alive during the long steps; stop when the script ends.
 (while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null || exit; sleep 50; done) >/dev/null 2>&1 &
 SUDO_KEEPALIVE_PID=$!
-trap 'pkill -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true' EXIT
+IDENTITY_TMP=""
+trap 'pkill -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; [ -z "$IDENTITY_TMP" ] || rm -f "$IDENTITY_TMP"' EXIT
 
 # 1. Xcode Command Line Tools --------------------------------------------------
 step "1/7 Xcode Command Line Tools"
@@ -111,6 +107,28 @@ else
   ok "installed ($(nix --version))"
 fi
 
+# Personal settings: the only source is identity.nix (next to this script in a
+# clone, otherwise downloaded from the repository).
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/flake.nix" ]; then
+  REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  IDENTITY_FILE="$REPO_DIR/identity.nix"
+  FLAKE_BASE="$REPO_DIR"
+else
+  IDENTITY_TMP="$(mktemp)"
+  IDENTITY_FILE="$IDENTITY_TMP"
+  curl -fsSL -o "$IDENTITY_FILE" "https://raw.githubusercontent.com/$REPO/main/identity.nix"
+  FLAKE_BASE="github:$REPO"
+fi
+identity() { nix --extra-experimental-features nix-command eval --raw --file "$IDENTITY_FILE" "$1"; }
+USERNAME="$(identity username)"
+EMAIL="$(identity email)"
+GITHUB_USER="$(identity githubUser)"
+CONFIG="$(identity hostname)"
+CONFIG_DIR="$(identity personalDir)"
+[ "$(id -un)" = "$USERNAME" ] || die "The configuration is for the user $USERNAME, you are $(id -un)." \
+  "Sign in as $USERNAME (see \"Use it for your own Mac\" in the README to change the user)."
+ok "settings from identity.nix: user $USERNAME, host $CONFIG"
+
 # 5. Files in ~/.config/dotfiles ----------------------------------------------
 step "5/7 Files in $CONFIG_DIR"
 mkdir -p "$CONFIG_DIR"
@@ -160,10 +178,7 @@ fi
 
 # 7. Apply the configuration ---------------------------------------------------
 step "7/7 Applying the configuration (several minutes the first time)"
-flake="github:$REPO#$CONFIG"
-if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/flake.nix" ]; then
-  flake="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)#$CONFIG"
-fi
+flake="$FLAKE_BASE#$CONFIG"
 note "flake: $flake"
 # The installer enabled flakes in /etc/nix/nix.conf, but step 6 moved that file
 # aside, so enable them for this command (sudo drops the environment, pass it on).
