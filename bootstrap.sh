@@ -18,6 +18,7 @@ set -Eeuo pipefail
 REPO="aitym-personal/dotfiles"
 CONFIG="macbook"
 EMAIL="ramazanov.aitym@gmail.com"
+GITHUB_USER="aitym-ramazanov"
 CONFIG_DIR="$HOME/.config/dotfiles"
 NIX_DAEMON_SH="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
 
@@ -142,7 +143,9 @@ fi
 
 # 6. Move aside /etc files that nix-darwin wants to manage --------------------
 step "6/7 Preparing /etc"
+FIRST_RUN=0
 if [ ! -e /run/current-system ]; then
+  FIRST_RUN=1
   for f in /etc/bashrc /etc/zprofile /etc/zshenv /etc/zshrc /etc/nix/nix.conf; do
     if [ -e "$f" ] && [ ! -L "$f" ] && [ ! -e "$f.before-nix-darwin" ]; then
       sudo mv "$f" "$f.before-nix-darwin"
@@ -161,10 +164,13 @@ if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/flake.ni
   flake="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)#$CONFIG"
 fi
 note "flake: $flake"
+# The installer enabled flakes in /etc/nix/nix.conf, but step 6 moved that file
+# aside, so enable them for this command (sudo drops the environment, pass it on).
+nix_config="experimental-features = nix-command flakes"
 if command -v darwin-rebuild >/dev/null 2>&1; then
-  sudo darwin-rebuild switch --flake "$flake"
+  sudo env "PATH=$PATH" "NIX_CONFIG=$nix_config" "$(command -v darwin-rebuild)" switch --flake "$flake"
 else
-  sudo env "PATH=$PATH" nix run nix-darwin/master#darwin-rebuild -- switch --flake "$flake"
+  sudo env "PATH=$PATH" "NIX_CONFIG=$nix_config" nix run nix-darwin/master#darwin-rebuild -- switch --flake "$flake"
 fi
 
 for f in "/Library/Managed Preferences/com.google.Chrome.plist" \
@@ -175,21 +181,44 @@ for f in "/Library/Managed Preferences/com.google.Chrome.plist" \
 done
 ok "Chrome policies, Chrome initial preferences and Git allowed signers are in place"
 
-pbcopy <"$CONFIG_DIR/ssh_key.pub"
-cat <<EOF
+# Finish: what is left to do by hand, only the steps that are still needed ------
+# Is this Mac's signing key already on GitHub? Ask GitHub for the signing keys of
+# GITHUB_USER. Any failure (no network, rate limit) counts as "not there": the
+# step is shown again.
+github_has_signing_key() {
+  local keys key
+  keys="$(curl -fsS --max-time 10 "https://api.github.com/users/$GITHUB_USER/ssh_signing_keys" 2>/dev/null)" || return 1
+  key="$(cut -d' ' -f2 "$CONFIG_DIR/ssh_key.pub")"
+  [[ "$keys" == *"$key"* ]]
+}
 
-Done. What is left to do by hand, in this order:
-
-  1. Log out and log back in (Apple menu -> Log Out). Do not restart the Mac.
-  2. Open Chrome from the Dock. Check the bookmarks and chrome://policy
-     before you sign in to Chrome.
-  3. Open Zed from the Dock and wait until the nix extension is installed.
-     Then in a NEW terminal window:
-         claude setup-token
-         pbpaste > $CONFIG_DIR/claude_oauth_token
-         chmod 600 $CONFIG_DIR/claude_oauth_token
-     (copy the printed token before pbpaste.) In Zed: Agent Panel -> + -> Claude Code.
-  4. Add the signing key on GitHub: Settings -> SSH and GPG keys -> New SSH key,
+todo=()
+if [ "$FIRST_RUN" = 1 ]; then
+  todo+=("Log out and log back in (Apple menu -> Log Out). Do not restart the Mac." \
+    "Open Chrome from the Dock. Check the bookmarks and chrome://policy before you sign in to Chrome." \
+    "Open Zed from the Dock and wait until the nix extension is installed.")
+fi
+if [ ! -s "$CONFIG_DIR/claude_oauth_token" ]; then
+  todo+=("Create the Claude token. In a NEW terminal window run: claude setup-token
+     then copy the printed token and run:
+     pbpaste > $CONFIG_DIR/claude_oauth_token
+     chmod 600 $CONFIG_DIR/claude_oauth_token
+     In Zed: Agent Panel -> + -> Claude Code.")
+fi
+if ! github_has_signing_key; then
+  pbcopy <"$CONFIG_DIR/ssh_key.pub" || true
+  todo+=("Add the signing key on GitHub: Settings -> SSH and GPG keys -> New SSH key,
      Key type: Signing Key. The public key is in your clipboard now; if you copied
-     something else, run:  pbcopy < $CONFIG_DIR/ssh_key.pub
-EOF
+     something else, run: pbcopy < $CONFIG_DIR/ssh_key.pub")
+fi
+
+if [ "${#todo[@]}" -eq 0 ]; then
+  printf '\nDone. Nothing is left to do by hand.\n'
+else
+  printf '\nDone. What is left to do by hand, in this order:\n\n'
+  n=1
+  for item in "${todo[@]}"; do
+    printf '  %s. %s\n' "$n" "$item"
+    n=$((n + 1))
+  done
+fi
