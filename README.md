@@ -187,7 +187,7 @@ Check:
 - the output has no line `Git signing key … not found`;
 - `ls ~/.config/git/allowed_signers` finds the file;
 - `plutil -p "/Library/Managed Preferences/com.google.Chrome.plist"` prints the
-  six Chrome policies, all `false` (see [Chrome policies](#chrome-policies));
+  five Chrome policies, all `false` (see [Chrome policies](#chrome-policies));
 - `cat ~/Library/"Application Support"/Google/Chrome/"Google Chrome Initial Preferences"`
   prints a line with `import_bookmarks_from_file`. (If this file does not
   exist, Chrome had been opened before: see
@@ -216,8 +216,15 @@ not, click *Make default* there). Only then sign in to Chrome and turn on
 sync. If the bookmarks are missing, see
 [Import Chrome bookmarks again](#import-chrome-bookmarks-again).
 
-Also open `chrome://policy`: it must list the policies from
-[Chrome policies](#chrome-policies).
+Also open `chrome://policy`: it must list the five policies from
+[Chrome policies](#chrome-policies). The four `PrivacySandbox…` policies show
+the status *Deprecated*, which is normal; `UrlKeyedAnonymizedDataCollectionEnabled`
+shows *OK*.
+
+Then turn off usage statistics by hand: open *Chrome Settings*, search for
+`usage` and switch off sending usage statistics and crash reports to Google.
+Chrome blocks the policy for this setting (see
+[Chrome policies](#chrome-policies)).
 
 ### 9. First start of Zed and the Claude token
 
@@ -374,13 +381,13 @@ come from Nix, so nothing else needs to be installed. The settings are in
 
 ## Chrome policies
 
-`flake.nix` turns off Chrome usage statistics and the Privacy Sandbox
-(ad topics, site-suggested ads, ad measurement and the Privacy Sandbox
-prompt). These are Chrome *policies*, six keys in total:
+`flake.nix` turns off one kind of Chrome data collection (URL-keyed anonymized
+data) and the Privacy Sandbox (ad topics, site-suggested ads, ad measurement
+and the Privacy Sandbox prompt). These are Chrome *policies*, five keys in
+total:
 
 | Policy                                     | Value   |
 |--------------------------------------------|---------|
-| `MetricsReportingEnabled`                  | `false` |
 | `UrlKeyedAnonymizedDataCollectionEnabled`  | `false` |
 | `PrivacySandboxPromptEnabled`              | `false` |
 | `PrivacySandboxAdTopicsEnabled`            | `false` |
@@ -398,16 +405,33 @@ What you see because of this:
 - Chrome shows *Managed by your organization* in its menu and on
   `chrome://management`. Nobody manages your Mac; this is how Chrome
   reports any policy.
-- `chrome://policy` lists the six policies with the source *Platform* and the
-  level *Mandatory*. After a change in `flake.nix`, apply and restart Chrome,
-  or press *Reload policies* on that page.
+- `chrome://policy` lists the policies with the source *Platform*, the
+  applies-to value *Machine* and the level *Mandatory*. After a change in
+  `flake.nix`, apply and restart Chrome, or press *Reload policies* on that
+  page.
 - The matching switches in Chrome's settings are locked.
 
 To change a policy, edit the list in `flake.nix` and apply. Removing a policy
 from the list does not delete the file: delete it by hand with
 `sudo rm "/Library/Managed Preferences/com.google.Chrome.plist"`.
 
-Older versions of this configuration wrote the same six keys to
+The *Status* column of `chrome://policy` for these policies:
+
+| Status       | Meaning                                                                                       |
+|--------------|-----------------------------------------------------------------------------------------------|
+| *OK*         | The policy is applied.                                                                        |
+| *Deprecated* | The policy is still read and applied, but Google plans to remove it from Chrome. This is the normal status of the four `PrivacySandbox…` policies. Keep them until Chrome drops them, because without them the features they switch off may come back. |
+| *Ignored*    | Chrome read the policy and did not apply it. Click the row to read the reason.                |
+
+**Usage statistics are not a policy here.** The policy
+`MetricsReportingEnabled` would turn off usage statistics and crash reports,
+but Chrome blocks it on this Mac: `chrome://policy` shows the status
+*Error, Ignored* with the message *This policy is blocked, its value will be
+ignored*. Setting it only produces the error, so it is not in `flake.nix`.
+Turn the setting off by hand in step 8: open *Chrome Settings*, search for
+`usage` and switch off sending usage statistics and crash reports to Google.
+
+Older versions of this configuration wrote these keys, and `MetricsReportingEnabled`, to
 `~/Library/Preferences/com.google.Chrome.plist`. They do nothing and can stay;
 to remove them, quit Chrome and run `defaults delete com.google.Chrome <key>`
 for each key.

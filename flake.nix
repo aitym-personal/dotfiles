@@ -56,7 +56,6 @@
         let
           chromePolicies = pkgs.writeText "com.google.Chrome.plist" (
             lib.generators.toPlist { escape = true; } {
-              MetricsReportingEnabled = false;
               UrlKeyedAnonymizedDataCollectionEnabled = false;
               PrivacySandboxPromptEnabled = false;
               PrivacySandboxAdTopicsEnabled = false;
