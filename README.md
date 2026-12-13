@@ -5,8 +5,8 @@ MacBook, built with [nix-darwin](https://github.com/nix-darwin/nix-darwin)
 and Nix flakes: system settings, installed packages and apps, and their
 configuration.
 
-Everything is declared in [`flake.nix`](flake.nix), which has no comments: read
-[How it works](#how-it-works) first. Exact versions of all dependencies are
+Everything is declared in `.nix` files, starting from [`flake.nix`](flake.nix).
+They have no comments: read [How it works](#how-it-works) first. Exact versions of all dependencies are
 pinned in [`flake.lock`](flake.lock). Secrets and personal files are never
 stored here: they live in `~/.config/dotfiles` on the Mac.
 
@@ -48,12 +48,17 @@ left. A restart of the Mac is not needed unless macOS itself asks for it.
 
 ## How it works
 
-These rules explain `flake.nix`. They describe how things are done, not which
-settings exist: to see the settings, read the file, where every program has its
-own block.
+These rules explain the `.nix` files. They describe how things are done, not
+which settings exist: to see the settings, read the files.
 
-- **One source of truth.** `flake.nix` describes the system (nix-darwin) and the
-  user environment (Home Manager). Applying it makes the Mac match the file.
+- **One source of truth.** The `.nix` files describe the system (nix-darwin) and
+  the user environment (Home Manager). Applying them makes the Mac match them.
+- **Where a setting lives.** `flake.nix` only connects the parts. `darwin/` holds
+  the settings of the whole system, `home/` the settings of the user, and each
+  program or topic has its own file there (a program that needs both has a file
+  in each folder). `hosts/` describes the machine, `identity.nix` the user name,
+  full name, e-mail and host name. A new program is a new file plus one line in
+  the list of its folder.
 - **Personal files stay outside.** Secrets and personal data (bookmarks, keys,
   tokens) are read from `~/.config/dotfiles`. The configuration never copies
   them to the Nix store, and `bootstrap.sh` checks that they exist.
@@ -62,7 +67,7 @@ own block.
   first-run preferences). Such settings are written by activation scripts that
   run as root on every apply. They cannot change a profile that already exists.
 - **Settings that apps also edit.** Some apps write to their own settings file
-  (for example Zed). An apply writes the keys declared in `flake.nix` again and
+  (for example Zed). An apply writes the keys declared in the `.nix` files again and
   keeps the other keys.
 - **Check in the app.** When a setting has no visible effect, look at what the
   app itself reports (for example `chrome://policy` in Chrome) before changing
@@ -77,7 +82,8 @@ git clone https://github.com/aitym-personal/dotfiles.git ~/Projects/github.com/a
 cd ~/Projects/github.com/aitym-personal/dotfiles
 ```
 
-Edit `flake.nix`, then apply:
+Edit the file of the program or topic, then apply. A new file must be added to
+git (`git add`) first, otherwise Nix does not see it:
 
 ```sh
 sudo darwin-rebuild switch --flake .#macbook
@@ -110,9 +116,10 @@ sudo nix-collect-garbage -d         # delete old configurations (no rollback aft
 
 ## Use it for your own Mac
 
-Fork this repository and make it yours. Search `flake.nix` and `bootstrap.sh`
-for `aitym`, the e-mail address and `aitym-personal/dotfiles`, and replace them
-with your own values. The platform is Apple Silicon (`aarch64-darwin`) only.
+Fork this repository and make it yours. Edit `identity.nix` and the constants
+at the top of `bootstrap.sh` (user name, e-mail, GitHub account,
+`aitym-personal/dotfiles`) and replace them with your own values. The platform
+is Apple Silicon (`aarch64-darwin`) only.
 
 ## Troubleshooting
 
