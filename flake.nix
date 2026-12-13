@@ -11,7 +11,7 @@
 
   outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager }:
   let
-    configuration = { pkgs, ... }: {
+    configuration = { pkgs, lib, ... }: {
       nixpkgs.config.allowUnfree = true;
 
       environment.systemPackages =
@@ -52,14 +52,25 @@
         show-recents = false;
       };
 
-      system.defaults.CustomUserPreferences."com.google.Chrome" = {
-        MetricsReportingEnabled = false;
-        UrlKeyedAnonymizedDataCollectionEnabled = false;
-        PrivacySandboxPromptEnabled = false;
-        PrivacySandboxAdTopicsEnabled = false;
-        PrivacySandboxSiteEnabledAdsEnabled = false;
-        PrivacySandboxAdMeasurementEnabled = false;
-      };
+      system.activationScripts.postActivation.text =
+        let
+          chromePolicies = pkgs.writeText "com.google.Chrome.plist" (
+            lib.generators.toPlist { escape = true; } {
+              MetricsReportingEnabled = false;
+              UrlKeyedAnonymizedDataCollectionEnabled = false;
+              PrivacySandboxPromptEnabled = false;
+              PrivacySandboxAdTopicsEnabled = false;
+              PrivacySandboxSiteEnabledAdsEnabled = false;
+              PrivacySandboxAdMeasurementEnabled = false;
+            }
+          );
+        in
+        ''
+          echo "installing Chrome policies..." >&2
+          mkdir -p "/Library/Managed Preferences"
+          install -m 644 -o root -g wheel ${chromePolicies} "/Library/Managed Preferences/com.google.Chrome.plist"
+          killall cfprefsd 2>/dev/null || true
+        '';
 
       system.defaults.controlcenter.BatteryShowPercentage = true;
 
