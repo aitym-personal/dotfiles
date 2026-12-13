@@ -1,85 +1,286 @@
 # dotfiles
 
-My Mac, described as code. This repository contains the full configuration
-of my MacBook, built with [nix-darwin](https://github.com/nix-darwin/nix-darwin)
-and Nix flakes: system settings, Finder and Dock preferences, installed
-packages, apps and background services.
+My Mac, described as code. This repository contains the configuration of my
+MacBook, built with [nix-darwin](https://github.com/nix-darwin/nix-darwin)
+and Nix flakes: system settings, the Dock, installed packages and apps, Git,
+Zed and Claude Code, and background services.
 
 Everything is declared in [`flake.nix`](flake.nix). Exact versions of all
 dependencies are pinned in [`flake.lock`](flake.lock), so the result is the
-same on every machine.
+same on every machine. Secrets and personal files are the only exception:
+they are never stored here. They live in `~/.config/dotfiles` on the Mac
+(see step 5 of the setup).
 
 ## Set up a new Mac
 
-A clean Mac needs only two steps.
+Every step below is mandatory. Do them in this order and do not go to the
+next step until the **Check** of the current one passes. Run the commands in
+the built-in *Terminal* app (*Applications → Utilities → Terminal*). If you
+use another terminal app, give *it* the permissions from step 3 instead.
 
-**1. Install Nix:**
+Words used in this guide:
 
-```sh
-curl -sSfL https://artifacts.nixos.org/nix-installer | sh -s -- install --enable-flakes
-```
+- **Quit Terminal** means press ⌘Q (closing the window is not enough), then
+  open Terminal again. macOS applies new permissions only to an app that
+  was started after they were given.
+- **Log out** means *Apple menu → Log Out aitym…* (⇧⌘Q), then sign in again.
+- A **restart of the Mac** is never needed by this guide. Restart only if
+  macOS itself asks for it after a Software Update.
 
-Then open a new terminal.
+At a glance:
 
-**2. Apply the configuration straight from GitHub:**
+| Step | What                               | Quit Terminal after? | Log out after? |
+|------|------------------------------------|----------------------|----------------|
+| 1    | Command Line Tools                 | no                   | no             |
+| 2    | Rosetta 2                          | no                   | no             |
+| 3    | Permissions for Terminal           | **yes**              | no             |
+| 4    | Nix                                | open a new window    | no             |
+| 5    | Files in `~/.config/dotfiles`      | no                   | no             |
+| 6    | Apply the configuration            | no                   | no             |
+| 7    | Log out                            | –                    | **yes**        |
+| 8    | First start of Chrome              | no                   | no             |
+| 9    | First start of Zed, Claude token   | no                   | no             |
+| 10   | GitHub signing key                 | no                   | no             |
 
-```sh
-sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake github:aitym-personal/dotfiles#macbook
-```
+### Before you start
 
-That's it. Open a new terminal again, and log out and back in once,
-because some macOS settings only apply after a new login.
+- An Apple Silicon Mac, signed in as the user `aitym` (the name is set in
+  `flake.nix`). The user must be an administrator. You need an internet
+  connection for the whole setup.
+- macOS is up to date: *System Settings → General → Software Update*. Install
+  everything offered and let macOS restart if it asks. Do this first, so that
+  no restart interrupts the setup later.
+- Chrome has **not** been opened on this Mac yet. It imports the bookmarks
+  only on its very first start. If it was opened, see
+  [Import Chrome bookmarks again](#import-chrome-bookmarks-again) after step 6.
+- Have these files ready from your old Mac or a password manager:
+  `bookmarks.html`, `ssh_key` and `ssh_key.pub` (see step 5). If you have no
+  signing key, step 5 creates a new one.
 
-`macbook` is the configuration name. All available names are listed under
-`darwinConfigurations` in `flake.nix`.
-
-### Optional: Chrome bookmarks
-
-To get your bookmarks in Chrome on a new Mac, export them as HTML
-(Chrome: *Bookmarks → Bookmark Manager → ⋮ → Export bookmarks*) and save
-the file as `~/.config/dotfiles/bookmarks.html` before step 2. Never
-commit this file. Start Chrome after step 2: it imports the file on its
-first launch.
-
-This works only before Chrome is opened for the first time. On a Mac where
-Chrome is already in use, import the file by hand at
-`chrome://settings/importData`.
-
-To run the first-launch import again, start Chrome with a fresh profile.
-Quit Chrome (⌘Q), delete its data and apply again. This erases the local
-profile: history, open tabs, passwords and everything that is not synced
-to your Google account.
-
-```sh
-rm -rf ~/Library/"Application Support"/Google/Chrome
-cd ~/Projects/github.com/aitym-personal/dotfiles
-sudo darwin-rebuild switch --flake .#macbook
-```
-
-Then open Chrome. Check the bookmarks before you turn on sync.
-
-### Optional: Rosetta 2
-
-Only needed to run apps built for Intel Macs:
-
-```sh
-softwareupdate --install-rosetta --agree-to-license
-```
-
-### Optional: Command Line Tools
-
-Needed for Homebrew and builds outside Nix. `git` itself comes from Nix
-after step 2:
+### 1. Command Line Tools
 
 ```sh
 xcode-select --install
 ```
 
+Click *Install* in the window that opens, accept the license and wait until
+it finishes. If the command says that the tools are already installed, go
+on.
+
 Check: `xcode-select -p` prints `/Library/Developer/CommandLineTools`.
 
-Updates come through *System Settings → General → Software Update*,
-like macOS updates. Check for them after every macOS upgrade.
-`xcode-select --install` does not update tools that are already installed.
+### 2. Rosetta 2
+
+Rosetta 2 runs apps built for Intel Macs.
+
+```sh
+sudo softwareupdate --install-rosetta --agree-to-license
+```
+
+Enter your password. Nothing is shown while you type it.
+
+Check: `/usr/bin/arch -x86_64 /usr/bin/true && echo ok` prints `ok`.
+
+### 3. Permissions for Terminal
+
+Open *System Settings → Privacy & Security* and turn **Terminal** on in both
+of these lists. Each change asks for your password or Touch ID. If Terminal
+is not in a list, click **+** and add
+`/System/Applications/Utilities/Terminal.app`.
+
+| List                | What for                                                                                                                  |
+|---------------------|---------------------------------------------------------------------------------------------------------------------------|
+| *App Management*    | nix-darwin installs and updates Chrome and Zed in `/Applications/Nix Apps`. Without it the apply fails with `permission denied when trying to update apps`. |
+| *Full Disk Access*  | macOS protects Chrome's data folder. Without it the Chrome bookmarks step and the Chrome reset fail with `Operation not permitted` as soon as that folder exists. |
+
+macOS may offer *Quit & Reopen*. Either way: **Quit Terminal** now.
+
+The same two permissions are needed for every other app from which you run
+`darwin-rebuild`, for example Zed's built-in terminal.
+
+Check: `ls ~/Library/Safari` lists files and prints no error. If it prints
+`Operation not permitted`, Full Disk Access is not active: quit Terminal
+again and check the switch. There is no such command for *App Management*;
+check by eye that the switch is on.
+
+### 4. Nix
+
+```sh
+curl -sSfL https://artifacts.nixos.org/nix-installer | sh -s -- install --enable-flakes
+```
+
+The installer shows a plan and asks for confirmation: answer `y`. It asks
+for your password. When it finishes, close the window and open a new
+Terminal window (no need to quit the app).
+
+Check: `nix --version` prints a version. If it prints
+`command not found`, see [Troubleshooting](#troubleshooting).
+
+### 5. Files in `~/.config/dotfiles`
+
+Create the folder that holds all personal files. Never commit these files
+and never share them:
+
+```sh
+mkdir -p ~/.config/dotfiles
+chmod 700 ~/.config/dotfiles
+```
+
+| File                                    | Needed | What it is and who reads it                                                                                          |
+|-----------------------------------------|--------|----------------------------------------------------------------------------------------------------------------------|
+| `~/.config/dotfiles/bookmarks.html`     | yes    | Chrome bookmarks. Step 6 prepares Chrome to import them on its first start. Without the file Chrome starts empty, and no error is shown. |
+| `~/.config/dotfiles/ssh_key`            | yes    | Private SSH key that signs Git commits. Git reads it on every commit.                                                |
+| `~/.config/dotfiles/ssh_key.pub`        | yes    | Public key of the pair. Step 6 builds `~/.config/git/allowed_signers` from it. You add it on GitHub in step 10.      |
+| `~/.config/dotfiles/claude_oauth_token` | yes    | Long-lived Claude subscription token. You create it in step 9. `claude` reads it on every start.                     |
+| `~/.config/dotfiles/github-repo.url`    | no     | A browser shortcut to this repository. No configuration reads it. You can delete it or leave it.                      |
+
+`~/.config/git/allowed_signers` (outside this folder) is generated in step 6.
+Do not edit it by hand.
+
+**Bookmarks.** On your old Mac, in Chrome: *Bookmarks → Bookmark Manager →
+⋮ → Export bookmarks*. Move the file to this Mac (AirDrop, for example) and
+save it as `~/.config/dotfiles/bookmarks.html`.
+
+**Signing key.** Copy `ssh_key` and `ssh_key.pub` from your old Mac into the
+folder, or create a new pair:
+
+```sh
+ssh-keygen -t ed25519 -C "ramazanov.aitym@gmail.com" -N "" -f ~/.config/dotfiles/ssh_key
+```
+
+`-N ""` creates the key without a passphrase, so commits from editors such
+as Zed work too. Drop `-N ""` to set a passphrase; then Git asks for it on
+every commit.
+
+Restrict the files:
+
+```sh
+chmod 600 ~/.config/dotfiles/*
+```
+
+Check: `ls -l ~/.config/dotfiles` lists `bookmarks.html`, `ssh_key` and
+`ssh_key.pub`, each starting with `-rw-------`.
+
+### 6. Apply the configuration
+
+```sh
+sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake github:aitym-personal/dotfiles#macbook
+```
+
+Enter your password. The first run downloads a lot and takes several
+minutes. Keep the window open until the prompt comes back. The configuration
+is taken from GitHub, so the repository must be reachable.
+
+The apply sets Chrome as the default browser. macOS protects this setting
+and may show a window that asks you to confirm the change. If it appears,
+choose the button that switches to Google Chrome, not the one that keeps the
+old browser. The window may be hidden behind the Terminal window. If you do
+not confirm it, the apply still finishes, and you can set Chrome as the
+default browser in step 8. After the apply, `sudo` accepts Touch ID.
+
+If it fails, find the message in [Troubleshooting](#troubleshooting), fix the
+cause and run the same command again. It is safe to repeat. A common
+first-run error is `Unexpected files in /etc, aborting activation`.
+
+Check:
+
+- the output has no line `Git signing key … not found`;
+- `ls ~/.config/git/allowed_signers` finds the file;
+- `cat ~/Library/"Application Support"/Google/Chrome/"Google Chrome Initial Preferences"`
+  prints a line with `import_bookmarks_from_file`. (If this file does not
+  exist, Chrome had been opened before: see
+  [Import Chrome bookmarks again](#import-chrome-bookmarks-again).)
+
+`macbook` is the configuration name. All available names are listed under
+`darwinConfigurations` in `flake.nix`.
+
+### 7. Log out
+
+**Log out** and sign in again. Some macOS settings, such as the scroll
+direction, apply only after a new login, and new terminals get the new tools
+only after it. Do not restart the Mac.
+
+The Linux builder (a small virtual machine) needs up to a minute to start
+after the apply and after login.
+
+### 8. First start of Chrome
+
+Open Chrome from the Dock. Do this before anything else touches Chrome: it
+imports the bookmarks only on its very first start.
+
+Check: the bookmarks are there (*Bookmarks → Bookmark Manager*, ⌥⌘B), and
+Chrome is the default browser (*Chrome Settings → Default browser*; if it is
+not, click *Make default* there). Only then sign in to Chrome and turn on
+sync. If the bookmarks are missing, see
+[Import Chrome bookmarks again](#import-chrome-bookmarks-again).
+
+### 9. First start of Zed and the Claude token
+
+1. Open Zed from the Dock. On its first start Zed installs the `nix`
+   extension, which needs internet. Wait until it is done.
+2. In Terminal run:
+
+   ```sh
+   claude setup-token
+   ```
+
+   It opens the browser. Sign in with your Claude account (Pro or Max).
+   The terminal prints a token: select it and copy it (⌘C).
+3. Save the token from the clipboard and check the file:
+
+   ```sh
+   pbpaste > ~/.config/dotfiles/claude_oauth_token
+   chmod 600 ~/.config/dotfiles/claude_oauth_token
+   test -s ~/.config/dotfiles/claude_oauth_token && echo ok
+   ```
+
+4. In Zed open the Agent Panel (⌘?, or *command palette → `agent: toggle
+   focus`*), choose *+ → Claude Code* and send a message in a new thread.
+
+Check: the thread answers and does not ask you to log in. If it does, see
+[Troubleshooting](#troubleshooting). More about the AI setup is in
+[AI in Zed](#ai-in-zed).
+
+### 10. GitHub signing key
+
+Copy the public key and add it on GitHub:
+
+```sh
+pbcopy < ~/.config/dotfiles/ssh_key.pub
+```
+
+Open *GitHub → Settings → SSH and GPG keys → New SSH key*, choose
+*Key type: Signing Key* and paste. The email `ramazanov.aitym@gmail.com`
+must be verified in your GitHub account.
+
+Check, without touching any real repository:
+
+```sh
+cd "$(mktemp -d)" && git init -q && git commit -q --allow-empty -m test && git log --show-signature -1
+```
+
+It prints `Good "git" signature for ramazanov.aitym@gmail.com`. On GitHub a
+commit made with this key shows *Verified*.
+
+The setup is complete.
+
+### Import Chrome bookmarks again
+
+Use this only if step 8 did not import the bookmarks, for example because
+Chrome had been opened before step 6. The simple way is to import by hand
+at `chrome://settings/importData`.
+
+To run the first-start import again, start Chrome with a fresh profile.
+This erases the local profile: history, open tabs, passwords and everything
+that is not synced to your Google account. Quit Chrome (⌘Q), then run:
+
+```sh
+rm -rf ~/Library/"Application Support"/Google/Chrome
+sudo darwin-rebuild switch --flake github:aitym-personal/dotfiles#macbook
+```
+
+The first command needs *Full Disk Access* for Terminal (step 3). Then open
+Chrome and check the bookmarks before you turn on sync.
 
 ## Make changes
 
@@ -99,51 +300,27 @@ sudo darwin-rebuild switch --flake .#macbook
 Most changes apply right away. Some macOS settings, such as the scroll
 direction, take effect only after you log out and back in.
 
+The configuration does not set up GitHub access for `git push`. Set it up
+yourself (for example, add an SSH key on GitHub as an *Authentication Key*).
+Branch names, commit messages and pull requests are described in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Sign commits
 
 Git signs every commit and tag with an SSH key. Name, email and signing
 settings are in `programs.git` in `flake.nix`. The key itself is never
-committed and never copied to the Nix store. It lives in
-`~/.config/dotfiles/`:
+committed and never copied to the Nix store: it is the pair `ssh_key` and
+`ssh_key.pub` in `~/.config/dotfiles/`.
 
-| File                             | What it is   |
-|----------------------------------|--------------|
-| `~/.config/dotfiles/ssh_key`     | private key  |
-| `~/.config/dotfiles/ssh_key.pub` | public key   |
-
-Without the key, `git commit` fails. Create it once per Mac, or copy both
-files from your old Mac:
-
-```sh
-mkdir -p ~/.config/dotfiles
-ssh-keygen -t ed25519 -C "ramazanov.aitym@gmail.com" -N "" -f ~/.config/dotfiles/ssh_key
-chmod 600 ~/.config/dotfiles/ssh_key
-```
-
-`-N ""` creates the key without a passphrase, so commits from editors such
-as Zed work too. Drop `-N ""` to set a passphrase; then Git asks for it on
-every commit.
-
-Apply the configuration again. It writes
-`~/.config/git/allowed_signers`, which lets Git check your own signatures:
+Without the key, `git commit` fails. The key is created or copied in step 5
+of [Set up a new Mac](#set-up-a-new-mac) and added on GitHub in step 10. If
+you put the key in place after step 6, apply the configuration again: that
+writes `~/.config/git/allowed_signers`, which lets Git check your own
+signatures.
 
 ```sh
 sudo darwin-rebuild switch --flake .#macbook
 ```
-
-Add the public key on GitHub as a **Signing Key**: copy it with
-`pbcopy < ~/.config/dotfiles/ssh_key.pub`, then open
-*Settings → SSH and GPG keys → New SSH key*, choose *Key type: Signing Key*
-and paste. The commit email must be verified in your GitHub account.
-
-Check a commit:
-
-```sh
-git log --show-signature -1
-```
-
-It prints `Good "git" signature for ramazanov.aitym@gmail.com`. On GitHub
-the commit shows *Verified*.
 
 To sign commits made before the key was set up, rewrite them. Do this
 only for commits that are not pushed yet. `--reset-author` also fixes
@@ -160,23 +337,15 @@ Zed is the main editor. AI settings are in `programs.zed-editor`,
 tokens are stored in this repository.
 
 Claude works through your Claude subscription (Pro or Max), not through
-API keys. In the Agent Panel (⌘?) choose *+ → Claude Code* once. Zed
-remembers the last agent, so new threads start with Claude Code after that.
-The built-in Zed Agent is not configured. The `claude` command in the
-terminal is the same Claude Code with the same login.
+API keys. In the Agent Panel choose *+ → Claude Code* once. Zed remembers
+the last agent, so new threads start with Claude Code after that. The
+built-in Zed Agent is not configured. The `claude` command in the terminal
+is the same Claude Code with the same login.
 
-To sign in without a browser on every new Mac, create a long-lived
-subscription token once and save it in a file that is never committed:
-
-```sh
-claude setup-token
-pbpaste > ~/.config/dotfiles/claude_oauth_token   # copy the printed token first
-chmod 600 ~/.config/dotfiles/claude_oauth_token
-```
-
-Claude Code reads this file on every start, in Zed and in the terminal.
-Without the file, run `/login` in a Claude Code thread or `claude` in the
-terminal and sign in with your Claude account.
+The long-lived subscription token from step 9 lets Claude Code sign in
+without a browser on every new Mac. It lives in
+`~/.config/dotfiles/claude_oauth_token`, which is never committed. Claude
+Code reads this file on every start, in Zed and in the terminal.
 
 Claude only suggests changes: every file edit and command needs your
 approval, and commands that change Git history (`git commit`, `git push`,
@@ -200,12 +369,33 @@ come from Nix, so nothing else needs to be installed. The settings are in
 
 ## Update
 
-Get the latest versions of all dependencies and apply them:
+**Packages and apps (Chrome, Zed, Claude Code, Neovim).** They come from
+Nix and are updated only this way. Do it when you want new versions, for
+example once a month:
 
-```sh
-nix flake update
-sudo darwin-rebuild switch --flake .#macbook
-```
+1. Quit Chrome and Zed (⌘Q) so that the apps can be replaced.
+2. Run:
+
+   ```sh
+   cd ~/Projects/github.com/aitym-personal/dotfiles
+   nix flake update
+   sudo darwin-rebuild switch --flake .#macbook
+   ```
+
+3. Open the apps again. Log out only if the update changed macOS settings.
+   A restart of the Mac is not needed.
+4. `nix flake update` changes `flake.lock`. Commit it through a pull request
+   like any other change, so that a new Mac gets the same versions.
+
+Terminal needs *App Management* for this (step 3 of the setup).
+
+**macOS and Command Line Tools.** They are updated through *System Settings →
+General → Software Update*. Check for updates after every macOS upgrade: the
+upgrade may require new Command Line Tools (`xcode-select --install` does not
+update tools that are already installed). Rosetta 2 is updated together with
+macOS. Restart only when macOS asks for it. A macOS upgrade can break the
+Nix shell setup. The Nix installer from step 4 repairs it automatically at
+the next startup of the Mac; if `nix` is still missing, see Troubleshooting.
 
 ## Undo and clean up
 
@@ -217,22 +407,53 @@ sudo darwin-rebuild --rollback
 sudo nix-collect-garbage -d
 ```
 
+The rollback does not touch the files in `~/.config/dotfiles`. After
+`nix-collect-garbage -d` there is nothing to roll back to, because the old
+configurations are deleted.
+
 ## Use it for your own Mac
 
 Feel free to fork this repository and use it as a starting point.
 Replace `aitym-personal/dotfiles` with your repository and `macbook`
-with your configuration name in the commands above, and review `flake.nix`:
-it contains settings that are specific to me, such as the user name.
+with your configuration name in the commands above. Then review
+`flake.nix`, because it contains settings that are specific to me:
+
+- the user name `aitym` (`system.primaryUser`, `users.users`,
+  `home-manager.users`);
+- the name and the email in `programs.git`, and the email in this README;
+- the platform `aarch64-darwin`, which means Apple Silicon only;
+- the apps in the Dock and the installed packages.
 
 ## Troubleshooting
 
+**`nix: command not found`**
+Right after step 4: open a new Terminal window. Later, after a macOS
+upgrade: see "`nix` stopped working after a macOS upgrade" below. If only `sudo nix` fails, run
+`sudo /nix/var/nix/profiles/default/bin/nix run …` with the same arguments.
+
 **`Unexpected files in /etc, aborting activation`**
-nix-darwin does not overwrite files it did not create. Rename the file named
-in the error and apply again:
+nix-darwin does not overwrite files it did not create. Typical names are
+`/etc/bashrc`, `/etc/zprofile`, `/etc/zshenv`, `/etc/zshrc` and
+`/etc/nix/nix.conf`. Rename
+each file named in the error and apply again:
 
 ```sh
 sudo mv /etc/<file> /etc/<file>.before-nix-darwin
 ```
+
+**`nix` stopped working after a macOS upgrade**
+An upgrade can replace the shell files that make `nix` available (for
+example `/etc/zshrc`). The Nix installer from step 4 adds a startup service
+(`systems.determinate.nix-installer.nix-hook`) that repairs this at every
+startup of the Mac, so first restart the Mac once. If `nix` is still
+missing, run the repair by hand and open a new Terminal window:
+
+```sh
+sudo /nix/nix-installer repair
+```
+
+Then apply the configuration again. If it stops with
+`Unexpected files in /etc`, rename the files as in the entry above.
 
 **`does not provide attribute ... darwinConfigurations`**
 Add the configuration name to the command: `--flake .#macbook`.
@@ -263,17 +484,23 @@ completely (⌘Q) and open it again, then apply once more.
 
 **`permission denied when trying to update apps, aborting activation`**
 macOS does not let your terminal change apps in `/Applications`. Allow it in
-*System Settings → Privacy & Security → App Management*, quit the terminal
-completely (⌘Q) and open it again, then apply once more:
+*System Settings → Privacy & Security → App Management* (step 3 of the
+setup), quit the terminal completely (⌘Q) and open it again, then apply once
+more:
 
 ```sh
-sudo darwin-rebuild switch --flake .#macbook
+sudo darwin-rebuild switch --flake github:aitym-personal/dotfiles#macbook
 ```
+
+**Chrome starts without bookmarks**
+The file `~/.config/dotfiles/bookmarks.html` was missing at step 6, or Chrome
+had been opened before. See
+[Import Chrome bookmarks again](#import-chrome-bookmarks-again).
 
 **`Couldn't load public key /Users/aitym/.config/dotfiles/ssh_key`**
 or **`fatal: failed to write commit object`**
-The signing key is missing. Create it as described in "Sign commits",
-or copy it from your old Mac.
+The signing key is missing. Create or copy it as described in step 5 of the
+setup, then apply the configuration again.
 
 **Git uses a different name, email or key than `flake.nix`**
 Settings in `~/.gitconfig` override the ones from `flake.nix`. See where a
@@ -285,16 +512,12 @@ mv ~/.gitconfig ~/.gitconfig.before-nix-darwin
 ```
 
 **Claude Code in Zed asks to log in again**
-Check that `~/.config/dotfiles/claude_oauth_token` exists and holds the
-token from `claude setup-token`. The token is valid for one year; create
-a new one when it expires.
+Check that `~/.config/dotfiles/claude_oauth_token` exists, is not empty and
+holds the token from `claude setup-token`. Open a new thread afterwards. The
+token is valid for one year; create a new one when it expires (step 9).
 
 **An MCP server shows an error in Zed**
 Open the log with *zed: open log*.
-
-**Homebrew cannot replace an app (if Homebrew is enabled)**
-Allow your terminal in *System Settings → Privacy & Security → App Management*,
-then restart the terminal.
 
 ## License
 
