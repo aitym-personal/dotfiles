@@ -61,6 +61,8 @@
               PrivacySandboxAdTopicsEnabled = false;
               PrivacySandboxSiteEnabledAdsEnabled = false;
               PrivacySandboxAdMeasurementEnabled = false;
+              PromotionalTabsEnabled = false;
+              DefaultBrowserSettingEnabled = false;
             }
           );
         in
