@@ -369,6 +369,30 @@ Zed and Claude Code get the same MCP servers. They need no keys:
 | `context7` | up-to-date documentation for libraries     |
 | `nixos`    | NixOS, Home Manager and nix-darwin options |
 
+## Zed first start
+
+`programs.zed-editor` in `flake.nix` writes `~/.config/zed/settings.json` before
+you open Zed for the first time, so Zed starts with these settings already set
+and shows no choices to make:
+
+| Setting                                  | Effect                                                            |
+|------------------------------------------|-------------------------------------------------------------------|
+| `restore_on_startup = "empty_tab"`       | At start Zed opens an empty tab instead of the welcome launchpad. |
+| `on_new_window = "empty_tab"`            | A new window opens an empty tab too.                              |
+| `title_bar.show_onboarding_banner = false` | No onboarding banner in the title bar.                          |
+| `theme`, `base_keymap`, `vim_mode`       | The choices from Zed's welcome page: system theme (One Light / One Dark), Zed keymap, Vim mode off. |
+| `telemetry`                              | Crash reports and usage metrics are off.                          |
+| `session.trust_all_worktrees = true`     | Zed does not ask whether to trust a project folder.               |
+
+Zed also changes `settings.json` itself, for example when you change the font
+size, so the file can contain keys that are not in `flake.nix`. Settings from
+`flake.nix` win after every apply.
+
+Check: open Zed. It shows an empty tab, not the launchpad. If it shows the
+launchpad, check that `~/.config/zed/settings.json` contains
+`"restore_on_startup": "empty_tab"`, apply the configuration and restart Zed
+(⌘Q).
+
 ## Nix in Zed
 
 Zed installs the `nix` extension on its first start. `.nix` files get

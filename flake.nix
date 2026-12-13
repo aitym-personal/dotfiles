@@ -158,6 +158,7 @@
             diagnostics = false;
             metrics = false;
           };
+          restore_on_startup = "empty_tab";
           on_new_window = "empty_tab";
           title_bar.show_onboarding_banner = false;
           autosave.after_delay.milliseconds = 1000;
