@@ -63,6 +63,9 @@
               PrivacySandboxAdMeasurementEnabled = false;
               PromotionalTabsEnabled = false;
               DefaultBrowserSettingEnabled = false;
+              ShowHomeButton = true;
+              BookmarkBarEnabled = true;
+              TranslateEnabled = false;
             }
           );
           bookmarks = "${config.users.users.aitym.home}/.config/dotfiles/bookmarks.html";
