@@ -22,7 +22,8 @@
     {
       darwinConfigurations.${identity.hostname} = nix-darwin.lib.darwinSystem {
         specialArgs = { inherit self identity; };
-        modules = import ./darwin ++ [
+        modules = [
+          ./darwin
           ./hosts/macbook.nix
           home-manager.darwinModules.home-manager
         ];

@@ -17,6 +17,7 @@ set -Eeuo pipefail
 
 REPO="aitym-personal/dotfiles"
 CONFIG="macbook"
+USERNAME="aitym"
 EMAIL="ramazanov.aitym@gmail.com"
 GITHUB_USER="aitym-ramazanov"
 CONFIG_DIR="$HOME/.config/dotfiles"
@@ -43,8 +44,8 @@ step "0/7 Checking the system"
 [ "$(uname -s)" = "Darwin" ] || die "This script runs on macOS only."
 [ "$(uname -m)" = "arm64" ] || die "This configuration is for Apple Silicon (arm64) Macs only."
 [ "$(id -u)" -ne 0 ] || die "Do not run this script with sudo." "Run it as your normal user."
-[ "$(id -un)" = "aitym" ] || die "The configuration is for the user aitym, you are $(id -un)." \
-  "Sign in as aitym (see \"Use it for your own Mac\" in the README to change the user)."
+[ "$(id -un)" = "$USERNAME" ] || die "The configuration is for the user $USERNAME, you are $(id -un)." \
+  "Sign in as $USERNAME (see \"Use it for your own Mac\" in the README to change the user)."
 ok "macOS on Apple Silicon, user $(id -un)"
 note "You will be asked for your password (sudo)."
 sudo -v

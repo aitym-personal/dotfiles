@@ -16,7 +16,7 @@
     };
     signing = {
       format = "ssh";
-      key = "${config.home.homeDirectory}/.config/dotfiles/ssh_key";
+      key = "${identity.personalDir}/ssh_key";
       signByDefault = true;
     };
   };
