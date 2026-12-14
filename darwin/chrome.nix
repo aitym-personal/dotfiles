@@ -42,15 +42,14 @@ in
   system.activationScripts.postActivation.text = ''
     echo "installing Chrome policies..." >&2
     ${installPolicies}
-    mkdir -p /Library/Google
     if [ -f ${bookmarks} ]; then
       echo "Chrome will import bookmarks on its first start..." >&2
-      ${lib.getExe pkgs.jq} -n --arg f ${bookmarks} '{distribution: {skip_first_run_ui: true, import_bookmarks_from_file: $f}}' > ${initialPreferences}
+      mkdir -p /Library/Google
+      ${lib.getExe pkgs.jq} -n --arg f ${bookmarks} '{distribution: {import_bookmarks_from_file: $f}}' > ${initialPreferences}
       chmod 644 ${initialPreferences}
     else
       echo "warning: ${bookmarks} not found, Chrome will start without bookmarks" >&2
-      ${lib.getExe pkgs.jq} -n '{distribution: {skip_first_run_ui: true}}' > ${initialPreferences}
-      chmod 644 ${initialPreferences}
+      rm -f ${initialPreferences}
     fi
   '';
 }
