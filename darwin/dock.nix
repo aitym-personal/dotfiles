@@ -5,7 +5,7 @@
       "/System/Applications/Apps.app"
       "${pkgs.google-chrome}/Applications/Google Chrome.app"
       "${pkgs.zed-editor}/Applications/Zed.app"
-      "/System/Applications/Utilities/Terminal.app"
+      "${pkgs.ghostty-bin}/Applications/Ghostty.app"
       "/System/Applications/Music.app"
       "/System/Applications/App Store.app"
       "/System/Applications/System Settings.app"
