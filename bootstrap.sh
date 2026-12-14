@@ -166,16 +166,16 @@ step "6/7 Preparing /etc"
 FIRST_RUN=0
 if [ ! -e /run/current-system ]; then
   FIRST_RUN=1
-  for f in /etc/bashrc /etc/zprofile /etc/zshenv /etc/zshrc /etc/nix/nix.conf; do
-    if [ -e "$f" ] && [ ! -L "$f" ] && [ ! -e "$f.before-nix-darwin" ]; then
-      sudo mv "$f" "$f.before-nix-darwin"
-      note "moved $f to $f.before-nix-darwin"
-    fi
-  done
-  ok "done"
-else
-  ok "nix-darwin is already active"
 fi
+for f in /etc/bashrc /etc/zprofile /etc/zshenv /etc/zshrc /etc/nix/nix.conf; do
+  if [ -e "$f" ] && [ ! -L "$f" ]; then
+    backup="$f.before-nix-darwin"
+    [ ! -e "$backup" ] || backup="$backup.$(date +%Y%m%d%H%M%S)"
+    sudo mv "$f" "$backup"
+    note "moved $f to $backup"
+  fi
+done
+ok "done"
 
 # 7. Apply the configuration ---------------------------------------------------
 step "7/7 Applying the configuration (several minutes the first time)"
