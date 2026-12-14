@@ -163,9 +163,11 @@ fi
 
 # 6. Move aside /etc files that nix-darwin wants to manage --------------------
 step "6/7 Preparing /etc"
+PENDING_MARK="$CONFIG_DIR/.first-run-pending"
 FIRST_RUN=0
-if [ ! -e /run/current-system ]; then
+if [ ! -e /run/current-system ] || [ -e "$PENDING_MARK" ]; then
   FIRST_RUN=1
+  touch "$PENDING_MARK"
 fi
 for f in /etc/bashrc /etc/zprofile /etc/zshenv /etc/zshrc /etc/nix/nix.conf; do
   if [ -e "$f" ] && [ ! -L "$f" ]; then
@@ -210,6 +212,7 @@ github_has_key() {
 }
 
 todo=()
+rm -f "$PENDING_MARK"
 if [ "$FIRST_RUN" = 1 ]; then
   todo+=("Log out and log back in (Apple menu -> Log Out). Do not restart the Mac." \
     "Open Chrome from the Dock. Check the bookmarks and chrome://policy before you sign in to Chrome." \
