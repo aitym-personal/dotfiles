@@ -189,7 +189,7 @@ nix_config="experimental-features = nix-command flakes"
 if command -v darwin-rebuild >/dev/null 2>&1; then
   sudo env "PATH=$PATH" "NIX_CONFIG=$nix_config" "$(command -v darwin-rebuild)" switch --flake "$flake"
 else
-  sudo env "PATH=$PATH" "NIX_CONFIG=$nix_config" nix run nix-darwin/master#darwin-rebuild -- switch --flake "$flake"
+  sudo env "PATH=$PATH" "NIX_CONFIG=$nix_config" nix run --inputs-from "$FLAKE_BASE" nix-darwin#darwin-rebuild -- switch --flake "$flake"
 fi
 
 for f in "/Library/Managed Preferences/com.google.Chrome.plist" \
