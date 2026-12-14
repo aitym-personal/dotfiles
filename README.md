@@ -79,7 +79,7 @@ which settings exist: to see the settings, read the files.
 Get a local copy:
 
 ```sh
-git clone https://github.com/aitym-personal/dotfiles.git ~/Projects/github.com/aitym-personal/dotfiles
+git clone git@github.com:aitym-personal/dotfiles.git ~/Projects/github.com/aitym-personal/dotfiles
 cd ~/Projects/github.com/aitym-personal/dotfiles
 ```
 
