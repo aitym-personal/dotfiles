@@ -15,6 +15,8 @@
         dark = "One Dark";
       };
       base_keymap = "Zed";
+      buffer_font_family = "JetBrainsMono Nerd Font Mono";
+      terminal.font_family = "JetBrainsMono Nerd Font Mono";
       vim_mode = false;
       session.trust_all_worktrees = true;
       telemetry = {
