@@ -22,8 +22,8 @@
 
       directory = {
         style = "bold purple";
-        truncation_length = 3;
-        truncation_symbol = "…/";
+        truncation_length = 0;
+        truncate_to_repo = false;
         read_only = " ";
         format = "[$path]($style)[$read_only]($read_only_style) ";
       };
