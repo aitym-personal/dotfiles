@@ -5,6 +5,7 @@
     ./dock.nix
     ./fonts.nix
     ./ghostty.nix
+    ./homebrew.nix
     ./neovim.nix
     ./nix.nix
     ./security.nix
