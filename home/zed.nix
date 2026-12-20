@@ -41,7 +41,11 @@
         env.CLAUDE_CODE_EXECUTABLE = lib.getExe config.programs.claude-code.package;
       };
     };
-    extensions = [ "nix" ];
+    extensions = [
+      "nix"
+      "gleam"
+      "erlang"
+    ];
     enableMcpIntegration = true;
   };
 }
