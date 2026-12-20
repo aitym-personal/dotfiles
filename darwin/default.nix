@@ -4,7 +4,6 @@
     ./defaults.nix
     ./dock.nix
     ./fonts.nix
-    ./ghostty.nix
     ./gleam.nix
     ./homebrew.nix
     ./neovim.nix
