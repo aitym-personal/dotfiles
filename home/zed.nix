@@ -16,7 +16,17 @@
       };
       base_keymap = "Zed";
       buffer_font_family = "JetBrainsMono Nerd Font Mono";
-      terminal.font_family = "JetBrainsMono Nerd Font Mono";
+      buffer_font_size = 21;
+      buffer_line_height.custom = 2.5;
+      cursor_shape = "block";
+      cursor_blink = false;
+      terminal = {
+        font_family = "JetBrainsMono Nerd Font Mono";
+        font_size = 18;
+        line_height.custom = 1.34;
+        cursor_shape = "block";
+        blinking = "off";
+      };
       vim_mode = false;
       session.trust_all_worktrees = true;
       telemetry = {
