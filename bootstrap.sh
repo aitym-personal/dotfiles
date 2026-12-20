@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap a clean Mac: Xcode Command Line Tools, Rosetta 2, Nix, the files in
+# Bootstrap a clean Mac: Xcode Command Line Tools, Rosetta 2, Homebrew, Nix, the files in
 # ~/.config/dotfiles and the nix-darwin configuration from this repository.
 #
 # Every step is mandatory. The script is safe to run again: finished steps are
@@ -37,7 +37,7 @@ die() {
 }
 
 # 0. Checks --------------------------------------------------------------------
-step "0/7 Checking the system"
+step "0/8 Checking the system"
 [ "$(uname -s)" = "Darwin" ] || die "This script runs on macOS only."
 [ "$(uname -m)" = "arm64" ] || die "This configuration is for Apple Silicon (arm64) Macs only."
 [ "$(id -u)" -ne 0 ] || die "Do not run this script with sudo." "Run it as your normal user."
@@ -52,7 +52,7 @@ IDENTITY_TMP=""
 trap 'pkill -P "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true; [ -z "$IDENTITY_TMP" ] || rm -f "$IDENTITY_TMP"' EXIT
 
 # 1. Xcode Command Line Tools --------------------------------------------------
-step "1/7 Xcode Command Line Tools"
+step "1/8 Xcode Command Line Tools"
 if xcode-select -p >/dev/null 2>&1 && [ -x /Library/Developer/CommandLineTools/usr/bin/git ]; then
   ok "installed ($(xcode-select -p))"
 else
@@ -63,7 +63,7 @@ else
 fi
 
 # 2. Rosetta 2 -----------------------------------------------------------------
-step "2/7 Rosetta 2"
+step "2/8 Rosetta 2"
 if /usr/bin/arch -x86_64 /usr/bin/true >/dev/null 2>&1; then
   ok "installed"
 else
@@ -73,8 +73,18 @@ else
   ok "installed"
 fi
 
-# 3. Permissions for the terminal ---------------------------------------------
-step "3/7 Permissions for the terminal"
+# 3. Homebrew -----------------------------------------------------------------
+step "3/8 Homebrew"
+if [ -x /opt/homebrew/bin/brew ]; then
+  ok "installed ($(/opt/homebrew/bin/brew --version | head -n 1))"
+else
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  [ -x /opt/homebrew/bin/brew ] || die "Homebrew did not install." "Read the messages above."
+  ok "installed ($(/opt/homebrew/bin/brew --version | head -n 1))"
+fi
+
+# 4. Permissions for the terminal ---------------------------------------------
+step "4/8 Permissions for the terminal"
 # ~/Library/Safari is protected by macOS: ls fails with "Operation not permitted"
 # without Full Disk Access. Any other result (even a missing folder) is not a
 # permission problem.
@@ -93,7 +103,7 @@ fi
 note "App Management cannot be checked by a script: make sure it is on for this terminal."
 
 # 4. Nix -----------------------------------------------------------------------
-step "4/7 Nix"
+step "5/8 Nix"
 if [ -e "$NIX_DAEMON_SH" ]; then
   # shellcheck disable=SC1090
   . "$NIX_DAEMON_SH"
@@ -131,7 +141,7 @@ CONFIG_DIR="$(identity personalDir)"
 ok "settings from identity.nix: user $USERNAME, host $CONFIG"
 
 # 5. Files in ~/.config/dotfiles ----------------------------------------------
-step "5/7 Files in $CONFIG_DIR"
+step "6/8 Files in $CONFIG_DIR"
 mkdir -p "$CONFIG_DIR"
 chmod 700 "$CONFIG_DIR"
 
@@ -162,7 +172,7 @@ if [ -e "$chrome_dir/First Run" ]; then
 fi
 
 # 6. Move aside /etc files that nix-darwin wants to manage --------------------
-step "6/7 Preparing /etc"
+step "7/8 Preparing /etc"
 PENDING_MARK="$CONFIG_DIR/.first-run-pending"
 FIRST_RUN=0
 if [ ! -e /run/current-system ] || [ -e "$PENDING_MARK" ]; then
@@ -180,7 +190,7 @@ done
 ok "done"
 
 # 7. Apply the configuration ---------------------------------------------------
-step "7/7 Applying the configuration (several minutes the first time)"
+step "8/8 Applying the configuration (several minutes the first time)"
 flake="$FLAKE_BASE#$CONFIG"
 note "flake: $flake"
 # The installer enabled flakes in /etc/nix/nix.conf, but step 6 moved that file
