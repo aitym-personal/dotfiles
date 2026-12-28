@@ -8,6 +8,7 @@
     ./homebrew.nix
     ./neovim.nix
     ./nix.nix
+    ./nodejs.nix
     ./rex.nix
     ./security.nix
     ./zed.nix
