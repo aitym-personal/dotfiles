@@ -1,6 +1,9 @@
 {
   homebrew = {
     enable = true;
-    casks = [ "rex-app" ];
+    casks = [
+      "docker-desktop"
+      "rex-app"
+    ];
   };
 }
