@@ -2,6 +2,7 @@
   imports = [
     ./chrome.nix
     ./claude-code.nix
+    ./docker.nix
     ./git.nix
     ./mcp.nix
     ./ssh.nix
