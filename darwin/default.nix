@@ -7,6 +7,7 @@
     ./gleam.nix
     ./homebrew.nix
     ./kubernetes.nix
+    ./mkcert.nix
     ./neovim.nix
     ./nix.nix
     ./nodejs.nix
