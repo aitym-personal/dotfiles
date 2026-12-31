@@ -1,4 +1,7 @@
 { pkgs, ... }:
 {
-  environment.systemPackages = [ pkgs.kubectl ];
+  environment.systemPackages = [
+    pkgs.k3d
+    pkgs.kubectl
+  ];
 }
