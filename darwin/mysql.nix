@@ -49,6 +49,7 @@ let
     "TRIGGER"
     "CREATE ROUTINE"
     "ALTER ROUTINE"
+    "CREATE TEMPORARY TABLES"
   ];
 
   schemas = [
