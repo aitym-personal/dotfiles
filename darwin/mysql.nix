@@ -79,6 +79,8 @@ let
     }
   ];
 
+  rootPassword = "password";
+
   passwordFile = name: "${identity.personalDir}/mysql_${name}_password";
 
   setup = pkgs.writeShellScript "mysql-setup" ''
@@ -114,7 +116,7 @@ let
     sql=""
     add() { sql="$sql$1"$'\n'; }
 
-    root_password="$(password ${lib.escapeShellArg (passwordFile "root")})"
+    root_password=${lib.escapeShellArg rootPassword}
     add "ALTER USER 'root'@'localhost' IDENTIFIED BY '$root_password';"
     ${lib.concatMapStringsSep "\n" (s: ''add "CREATE DATABASE IF NOT EXISTS \`${s}\`;"'') schemas}
     ${lib.concatMapStringsSep "\n" (a: ''
