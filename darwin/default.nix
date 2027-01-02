@@ -8,6 +8,7 @@
     ./homebrew.nix
     ./kubernetes.nix
     ./mkcert.nix
+    ./mysql.nix
     ./neovim.nix
     ./nix.nix
     ./nodejs.nix
