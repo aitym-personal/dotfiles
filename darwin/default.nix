@@ -1,6 +1,7 @@
 {
   imports = [
     ./chrome.nix
+    ./dbgate.nix
     ./defaults.nix
     ./dock.nix
     ./fonts.nix
