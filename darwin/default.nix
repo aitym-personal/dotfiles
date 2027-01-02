@@ -13,6 +13,7 @@
     ./neovim.nix
     ./nix.nix
     ./nodejs.nix
+    ./redis.nix
     ./rex.nix
     ./security.nix
     ./zed.nix
